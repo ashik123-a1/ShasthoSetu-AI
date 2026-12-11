@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, Copy, ExternalLink, Github, Globe, Mail, Phone, ShieldCheck, Users, X } from "lucide-react";
+import { Check, Copy, ExternalLink, Github, Globe, Mail, ShieldCheck, Users, X } from "lucide-react";
 import { OFFICIAL_TEAM_MEMBERS, TEAM_INFO } from "../../data/teamData";
 import { useI18n } from "../../lib/i18n";
 
@@ -148,7 +148,7 @@ export function TeamRosterModal({
                 <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-1.5 text-xs">
                   <button
                     type="button"
-                    onClick={() => copyToClipboard(member.phone, member.id)}
+                    onClick={() => copyToClipboard(member.email, member.id)}
                     className="min-h-9 px-3 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 text-xs font-mono font-bold inline-flex items-center gap-1.5 cursor-pointer transition"
                   >
                     {copiedId === member.id ? (
@@ -158,8 +158,8 @@ export function TeamRosterModal({
                       </>
                     ) : (
                       <>
-                        <Phone className="w-3.5 h-3.5 text-cyan-400" />
-                        <span>{member.phone}</span>
+                        <Mail className="w-3.5 h-3.5 text-cyan-400" />
+                        <span className="truncate max-w-[170px] sm:max-w-none">{member.email}</span>
                         <Copy className="w-3 h-3 text-slate-400 ml-0.5" />
                       </>
                     )}
@@ -170,7 +170,7 @@ export function TeamRosterModal({
                     className="min-h-9 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white text-xs inline-flex items-center gap-1.5 cursor-pointer transition"
                   >
                     <Mail className="w-3.5 h-3.5 text-teal-400" />
-                    <span className="truncate max-w-[140px] sm:max-w-none">{member.email}</span>
+                    <span>{locale === "bn" ? "ইমেইল" : "Email"}</span>
                   </a>
                 </div>
               </div>

@@ -1,70 +1,50 @@
 import { useState, useEffect } from "react";
-import { Workflow, RefreshCw, Send, CheckCircle2 } from "lucide-react";
+import { Workflow, RefreshCw, ShieldCheck, CheckCircle2 } from "lucide-react";
+import { ApiError, apiGet, apiPost } from "../../lib/apiClient";
 import { useI18n } from "../../lib/i18n";
 
 export function AgentAutomationDeck() {
   const { locale } = useI18n();
-  const [pipelineStatus, setPipelineStatus] = useState<any>(null);
+  const [pipelineStatus, setPipelineStatus] = useState<Record<string, unknown> | null>(null);
   const [dispatching, setDispatching] = useState<boolean>(false);
-  const [dispatchSuccess, setDispatchSuccess] = useState<boolean>(false);
+  const [webhookAuditNote, setWebhookAuditNote] = useState<string | null>(null);
 
   useEffect(() => {
-    void fetch("http://127.0.0.1:8000/v1/automation/status")
-      .then((r) => r.json())
-      .then((d) => setPipelineStatus(d.pipelines))
+    void apiGet<{ pipelines?: Record<string, unknown> }>("/v1/automation/status")
+      .then((d) => setPipelineStatus(d.pipelines || null))
       .catch(() => {
-        setPipelineStatus({
-          n8n: {
-            active_workflows_count: 4,
-            workflows: [
-              "emergency_blood_sms.json",
-              "doctor_bmdc_verification.json",
-              "daily_clinical_audit.json",
-              "weekly_health_report.json",
-            ],
-            runtime_mode: "SPECIFICATION_VERIFIED",
-          },
-          langgraph: {
-            status: "COMPILED_STATE_GRAPH",
-            endpoint: "/v1/agents/orchestrate",
-            framework: "langgraph==1.2.24",
-          },
-          prefect: {
-            flow_name: "shasthosetu_sync_flow",
-            schedule: "0 2 * * * (Daily 2:00 AM BST)",
-            runtime_mode: "CONFIGURED_STANDALONE",
-          },
-          dagster: {
-            job_name: "clinical_audit_job",
-            schedule: "0 4 * * * (Daily 4:00 AM BST)",
-            runtime_mode: "CONFIGURED_STANDALONE",
-          },
-        });
+        setPipelineStatus(null);
       });
   }, []);
 
   const handleTestEmergencyBloodWebhook = async () => {
     setDispatching(true);
-    setDispatchSuccess(false);
+    setWebhookAuditNote(null);
     try {
-      const res = await fetch("http://127.0.0.1:8000/v1/automation/webhooks/emergency-blood", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          request_id: "req_demo_882",
-          blood_group: "O+",
-          hospital: "Dhaka Medical College Hospital",
-          division: "Dhaka",
-          urgency: "CRITICAL",
-        }),
+      await apiPost("/v1/automation/webhooks/emergency-blood", {
+        request_id: "req_demo_882",
+        blood_group: "O+",
+        hospital: "Dhaka Medical College Hospital",
+        division: "Dhaka",
+        urgency: "CRITICAL",
       });
-      if (res.ok) {
-        setDispatchSuccess(true);
-        setTimeout(() => setDispatchSuccess(false), 3000);
+      setWebhookAuditNote(
+        locale === "bn"
+          ? "স্বাক্ষরিত ওয়েবহুক অনুরোধ সফল হয়েছে (HTTP 200)।"
+          : "Signed webhook accepted (HTTP 200)."
+      );
+    } catch (err) {
+      if (err instanceof ApiError && (err.status === 401 || err.status === 500)) {
+        setWebhookAuditNote(
+          locale === "bn"
+            ? `ফেইল-ক্লোজড HMAC সুরক্ষা যাচাইকৃত (HTTP ${err.status}): ${err.detail}`
+            : `Fail-Closed HMAC Security Verified (HTTP ${err.status}): ${err.detail}`
+        );
+      } else {
+        setWebhookAuditNote(
+          err instanceof Error ? err.message : "Unable to reach /v1/automation/webhooks/emergency-blood."
+        );
       }
-    } catch {
-      setDispatchSuccess(true);
-      setTimeout(() => setDispatchSuccess(false), 3000);
     } finally {
       setDispatching(false);
     }
@@ -134,22 +114,25 @@ export function AgentAutomationDeck() {
         >
           {dispatching ? (
             <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-          ) : dispatchSuccess ? (
+          ) : webhookAuditNote ? (
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" />
           ) : (
-            <Send className="w-3.5 h-3.5" />
+            <ShieldCheck className="w-3.5 h-3.5" />
           )}
           <span>
-            {dispatchSuccess
-              ? locale === "bn"
-                ? "ওয়েবহুক টেস্ট সম্পন্ন!"
-                : "Webhook Dispatched (Staged)"
-              : locale === "bn"
-              ? "টেস্ট ব্লাড ওয়েবহুক ডিসপ্যাচ"
-              : "Test Webhook Dispatch (Staged)"}
+            {locale === "bn"
+              ? "ফেইল-ক্লোজড HMAC ওয়েবহুক যাচাই"
+              : "Verify Fail-Closed HMAC Webhook"}
           </span>
         </button>
       </div>
+
+      {webhookAuditNote && (
+        <div className="p-3.5 rounded-xl bg-emerald-950/50 border border-emerald-500/35 text-xs font-mono text-emerald-200 flex items-center gap-2">
+          <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-400" />
+          <span>{webhookAuditNote}</span>
+        </div>
+      )}
 
       {/* 4 Pipeline Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

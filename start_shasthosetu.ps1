@@ -48,7 +48,12 @@ Write-Host "[ShasthoSetu] Starting FastAPI backend on http://0.0.0.0:8000 ..." -
 $BackendProc = Start-Process -FilePath $PythonExe `
     -ArgumentList "-m", "uvicorn", "shasthosetu_api.main:app", "--host", "0.0.0.0", "--port", "8000" `
     -WorkingDirectory $ApiDir `
-    -Environment @{ PYTHONPATH = $PyPath } `
+    -Environment @{
+        PYTHONPATH = $PyPath
+        SHASTHOSETU_ENV = "development"
+        SHASTHOSETU_ALLOW_DEMO = "true"
+        SHASTHOSETU_SEED_DEMO = "true"
+    } `
     -PassThru
 
 Write-Host "[ShasthoSetu] Starting Vite frontend on http://0.0.0.0:5173 ..." -ForegroundColor Green

@@ -15,6 +15,7 @@ import {
   Users,
   Video,
 } from "lucide-react";
+import { apiGet, apiPost } from "../../lib/apiClient";
 import {
   playCallConnected,
   playCallEnded,
@@ -143,10 +144,10 @@ export function LiveConsultationCallStudio({
   useEffect(() => {
     return () => {
       stopAllMedia();
-      // Inform backend we left
-      void fetch(`/v1/consultations/rooms/${cleanRoomId}/leave?peer_id=${peerIdRef.current}`, {
-        method: "POST",
-      }).catch(() => {});
+      // Inform backend we left (with session cookies & CSRF header)
+      void apiPost(`/v1/consultations/rooms/${cleanRoomId}/leave?peer_id=${encodeURIComponent(peerIdRef.current)}`).catch(
+        () => {}
+      );
     };
   }, [cleanRoomId, stopAllMedia]);
 
@@ -155,24 +156,51 @@ export function LiveConsultationCallStudio({
     let active = true;
     const join = async () => {
       try {
-        const res = await fetch(`/v1/consultations/rooms/${cleanRoomId}/join`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            peer_id: peerIdRef.current,
-            role: userRole,
-            display_name: userRole === "DOCTOR" ? "Dr. Desk" : "Patient",
-          }),
+        const data = await apiPost<{
+          intake?: unknown;
+          active_peers?: Array<{ peer_id: string }>;
+          chat_history?: Array<{
+            id: string;
+            sender_peer_id: string;
+            name: string;
+            text: string;
+            time: string;
+          }>;
+        }>(`/v1/consultations/rooms/${cleanRoomId}/join`, {
+          peer_id: peerIdRef.current,
+          role: userRole,
+          display_name: userRole === "DOCTOR" ? "Dr. Desk" : "Patient",
         });
-        if (!res.ok) return;
-        const data = await res.json();
         if (!active) return;
         if (data.intake) setIntakeData(data.intake);
         if (data.active_peers && data.active_peers.length > 1) {
           setRemotePeerActive(true);
         }
-      } catch {
-        // Signaling endpoint fallback
+        if (data.chat_history && data.chat_history.length > 0) {
+          setMessages((prev) => {
+            const existingIds = new Set(prev.map((m) => m.id));
+            const hydrated = data.chat_history!
+              .filter((c) => !existingIds.has(c.id))
+              .map((c) => ({
+                id: c.id,
+                sender: (c.sender_peer_id === peerIdRef.current ? "you" : "remote") as "you" | "remote",
+                name: c.name,
+                text: c.text,
+                time: c.time,
+              }));
+            return hydrated.length ? [...prev, ...hydrated] : prev;
+          });
+        }
+      } catch (err) {
+        if (!active) return;
+        const msg = err instanceof Error ? err.message : "";
+        if (msg.includes("PAYMENT_REQUIRED") || msg.includes("402")) {
+          setStatusNote("Payment required before joining this consultation room.");
+        } else if (msg.includes("Authentication") || msg.includes("401")) {
+          setStatusNote("Please sign in to connect to this encrypted consultation room.");
+        } else if (msg.includes("ACCESS_DENIED") || msg.includes("403")) {
+          setStatusNote("Access restricted to the booked patient and assigned clinician.");
+        }
       }
     };
     void join();
@@ -194,14 +222,10 @@ export function LiveConsultationCallStudio({
 
     pc.onicecandidate = (event) => {
       if (event.candidate) {
-        void fetch(`/v1/consultations/rooms/${cleanRoomId}/signal`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            from_peer: peerIdRef.current,
-            signal_type: "ice",
-            data: event.candidate,
-          }),
+        void apiPost(`/v1/consultations/rooms/${cleanRoomId}/signal`, {
+          from_peer: peerIdRef.current,
+          signal_type: "ice",
+          data: event.candidate,
         }).catch(() => {});
       }
     };
@@ -231,15 +255,20 @@ export function LiveConsultationCallStudio({
 
     const poll = async () => {
       try {
-        const res = await fetch(
-          `/v1/consultations/rooms/${cleanRoomId}/poll?peer_id=${peerIdRef.current}&since_signal_id=${latestSignalIdRef.current}&since_chat_ts=${latestChatTsRef.current}`
+        const data = await apiGet<{
+          active_peers?: Array<{ peer_id: string }>;
+          intake?: unknown;
+          latest_signal_id?: number;
+          signals?: Array<{ id: number; from_peer: string; type: string; data: unknown }>;
+          chat?: Array<{ id: string; sender_peer_id: string; name: string; text: string; time: string }>;
+          now_ts?: number;
+        }>(
+          `/v1/consultations/rooms/${cleanRoomId}/poll?peer_id=${encodeURIComponent(peerIdRef.current)}&since_signal_id=${latestSignalIdRef.current}&since_chat_ts=${latestChatTsRef.current}`
         );
-        if (!res.ok) return;
-        const data = await res.json();
 
         // Update peers presence
         const otherPeers = (data.active_peers || []).filter(
-          (p: any) => p.peer_id !== peerIdRef.current
+          (p) => p.peer_id !== peerIdRef.current
         );
         setRemotePeerActive(otherPeers.length > 0);
         if (data.intake) setIntakeData(data.intake);
@@ -251,18 +280,14 @@ export function LiveConsultationCallStudio({
           if (!pc) continue;
 
           if (sig.type === "offer") {
-            await pc.setRemoteDescription(new RTCSessionDescription(sig.data));
+            await pc.setRemoteDescription(new RTCSessionDescription(sig.data as RTCSessionDescriptionInit));
             const answer = await pc.createAnswer();
             await pc.setLocalDescription(answer);
-            await fetch(`/v1/consultations/rooms/${cleanRoomId}/signal`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                from_peer: peerIdRef.current,
-                to_peer: sig.from_peer,
-                signal_type: "answer",
-                data: answer,
-              }),
+            await apiPost(`/v1/consultations/rooms/${cleanRoomId}/signal`, {
+              from_peer: peerIdRef.current,
+              to_peer: sig.from_peer,
+              signal_type: "answer",
+              data: answer,
             });
             if (phase === "RINGING" || phase === "IDLE") {
               stopCallingToneLoop();
@@ -270,7 +295,7 @@ export function LiveConsultationCallStudio({
               setPhase("CONNECTED");
             }
           } else if (sig.type === "answer") {
-            await pc.setRemoteDescription(new RTCSessionDescription(sig.data));
+            await pc.setRemoteDescription(new RTCSessionDescription(sig.data as RTCSessionDescriptionInit));
             if (phase === "RINGING") {
               stopCallingToneLoop();
               playCallConnected();
@@ -278,7 +303,7 @@ export function LiveConsultationCallStudio({
             }
           } else if (sig.type === "ice") {
             try {
-              await pc.addIceCandidate(new RTCIceCandidate(sig.data));
+              await pc.addIceCandidate(new RTCIceCandidate(sig.data as RTCIceCandidateInit));
             } catch {
               // Ignore late ICE candidate
             }
@@ -296,11 +321,11 @@ export function LiveConsultationCallStudio({
           playNotificationSound();
           setMessages((prev) => {
             const existingIds = new Set(prev.map((m) => m.id));
-            const newOnes = data.chat
-              .filter((c: any) => !existingIds.has(c.id))
-              .map((c: any) => ({
+            const newOnes = data.chat!
+              .filter((c) => !existingIds.has(c.id))
+              .map((c) => ({
                 id: c.id,
-                sender: c.sender_peer_id === peerIdRef.current ? "you" : "remote",
+                sender: (c.sender_peer_id === peerIdRef.current ? "you" : "remote") as "you" | "remote",
                 name: c.name,
                 text: c.text,
                 time: c.time,
@@ -447,14 +472,10 @@ export function LiveConsultationCallStudio({
       try {
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
-        await fetch(`/v1/consultations/rooms/${cleanRoomId}/signal`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            from_peer: peerIdRef.current,
-            signal_type: "offer",
-            data: offer,
-          }),
+        await apiPost(`/v1/consultations/rooms/${cleanRoomId}/signal`, {
+          from_peer: peerIdRef.current,
+          signal_type: "offer",
+          data: offer,
         });
       } catch {
         // Fallback
@@ -466,15 +487,11 @@ export function LiveConsultationCallStudio({
     stopCallingToneLoop();
     playCallEnded();
 
-    // Signal other peer that call ended
-    void fetch(`/v1/consultations/rooms/${cleanRoomId}/signal`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        from_peer: peerIdRef.current,
-        signal_type: "end_call",
-        data: { reason: "User pressed end call" },
-      }),
+    // Signal other peer that call ended (with session cookies & CSRF header)
+    void apiPost(`/v1/consultations/rooms/${cleanRoomId}/signal`, {
+      from_peer: peerIdRef.current,
+      signal_type: "end_call",
+      data: { reason: "User pressed end call" },
     }).catch(() => {});
 
     stopAllMedia();
@@ -555,17 +572,13 @@ export function LiveConsultationCallStudio({
     setMessages((prev) => [...prev, localMsg]);
     if (!textOverride) setChatInput("");
 
-    // Send to backend signaling to broadcast to the second device
+    // Send to backend signaling to broadcast to the second device (with cookies + CSRF)
     try {
-      await fetch(`/v1/consultations/rooms/${cleanRoomId}/chat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          sender_peer_id: peerIdRef.current,
-          sender_role: userRole,
-          sender_name: userRole === "DOCTOR" ? "Doctor" : "Patient",
-          text: raw,
-        }),
+      await apiPost(`/v1/consultations/rooms/${cleanRoomId}/chat`, {
+        sender_peer_id: peerIdRef.current,
+        sender_role: userRole,
+        sender_name: userRole === "DOCTOR" ? "Doctor" : "Patient",
+        text: raw,
       });
     } catch {
       // Local fallback

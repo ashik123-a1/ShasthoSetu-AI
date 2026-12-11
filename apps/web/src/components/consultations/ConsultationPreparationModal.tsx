@@ -11,6 +11,7 @@ import {
   Video,
   X,
 } from "lucide-react";
+import { apiPost } from "../../lib/apiClient";
 import { formatBdtFromPoisha } from "../../lib/formatters";
 
 export interface ConsultationPreparationModalProps {
@@ -140,22 +141,18 @@ export function ConsultationPreparationModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Persist pre-consultation intake to backend signaling store
+    // Persist pre-consultation intake to backend signaling store (with cookies + CSRF)
     try {
-      await fetch(`/v1/consultations/rooms/${appointment.id}/intake`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          appointment_id: appointment.id,
-          consultation_modality: mode,
-          symptoms_text: symptomsText.trim(),
-          has_uploaded_report: Boolean(reportFile),
-          report_filename: reportFile?.name,
-          report_file_type: reportFile?.type,
-          has_audio_memo: Boolean(audioBlob),
-          audio_memo_duration_sec: recordSec,
-          payment_reference: appointment.payment_reference || "DEMO-RCP-9001",
-        }),
+      await apiPost(`/v1/consultations/rooms/${appointment.id}/intake`, {
+        appointment_id: appointment.id,
+        consultation_modality: mode,
+        symptoms_text: symptomsText.trim(),
+        has_uploaded_report: Boolean(reportFile),
+        report_filename: reportFile?.name,
+        report_file_type: reportFile?.type,
+        has_audio_memo: Boolean(audioBlob),
+        audio_memo_duration_sec: recordSec,
+        payment_reference: appointment.payment_reference || "DEMO-RCP-9001",
       });
     } catch {
       // Best-effort intake save

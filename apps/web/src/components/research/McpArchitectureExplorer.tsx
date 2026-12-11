@@ -11,7 +11,8 @@ import {
   ShieldCheck,
   Terminal,
 } from "lucide-react";
-import { apiGet, apiPost } from "../../lib/apiClient";
+import { Link } from "react-router-dom";
+import { ApiError, apiGet, apiPost } from "../../lib/apiClient";
 import { useI18n } from "../../lib/i18n";
 
 interface McpCatalogResponse {
@@ -104,7 +105,15 @@ export function McpArchitectureExplorer({ compact = false }: { compact?: boolean
       });
       setInvokeOut(res);
     } catch (err) {
-      setInvokeError(err instanceof Error ? err.message : "MCP tool invocation failed.");
+      if (err instanceof ApiError && err.status === 401) {
+        setInvokeError(
+          locale === "bn"
+            ? "HTTP 401 — সার্ভার-ভেরিফায়েড RBAC সক্রিয়: লগইন ছাড়া care-record-mcp বা ক্লায়েন্টের পাঠানো requester_role অনুমোদিত নয়। Support/Patient হিসেবে লগইন করে পরীক্ষা করুন।"
+            : `HTTP 401 — Server RBAC Enforced: ${err.detail}`
+        );
+      } else {
+        setInvokeError(err instanceof Error ? err.message : "MCP tool invocation failed.");
+      }
     } finally {
       setInvokingId(null);
     }
@@ -300,9 +309,19 @@ export function McpArchitectureExplorer({ compact = false }: { compact?: boolean
         </div>
 
         {invokeError && (
-          <div className="rounded-xl border border-rose-500/40 bg-rose-500/15 p-3 text-xs text-rose-200 flex items-center gap-2">
-            <ShieldAlert className="w-4 h-4 shrink-0" />
-            <span>{invokeError}</span>
+          <div className="rounded-xl border border-rose-500/40 bg-rose-500/15 p-3 text-xs text-rose-200 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <ShieldAlert className="w-4 h-4 shrink-0" />
+              <span>{invokeError}</span>
+            </div>
+            {invokeError.includes("401") && (
+              <Link
+                to="/login"
+                className="px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 font-semibold hover:bg-cyan-500/30 transition"
+              >
+                {locale === "bn" ? "লগইন করুন" : "Sign In to Test RBAC"}
+              </Link>
+            )}
           </div>
         )}
 

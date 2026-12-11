@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://shasthosetu.fit/"><img alt="Live Platform shasthosetu.fit" src="https://img.shields.io/badge/LIVE_PLATFORM-shasthosetu.fit-06B6D4?style=for-the-badge&logo=googlechrome&logoColor=white"/></a>
   <a href="https://huggingface.co/datasets/ashik1236/shasthosetu-clinical-datasets"><img alt="Open Data on Hugging Face" src="https://img.shields.io/badge/OPEN_DATA-Hugging_Face_(35,641_Files)-F59E0B?style=for-the-badge&logo=huggingface&logoColor=white"/></a>
-  <a href="docs/TESTING.md"><img alt="Automated Tests" src="https://img.shields.io/badge/TESTS-65%2F65_Passed_(49_Pytest_%2B_16_Vitest)-10B981?style=for-the-badge&logo=pytest&logoColor=white"/></a>
+  <a href="docs/TESTING.md"><img alt="Automated Tests" src="https://img.shields.io/badge/TESTS-71%2F71_Passed_(55_Pytest_%2B_16_Vitest)-10B981?style=for-the-badge&logo=pytest&logoColor=white"/></a>
   <a href="docs/mcp_architecture.md"><img alt="MCP Architecture" src="https://img.shields.io/badge/MCP-3_Built_%2B_4_Integrated-8B5CF6?style=for-the-badge&logo=anthropic&logoColor=white"/></a>
   <a href="docs/SECURITY.md"><img alt="Security and Zero-PHI" src="https://img.shields.io/badge/SECURITY-Zero--PHI_%26_HTTP_422_Gate-6366F1?style=for-the-badge&logo=shield&logoColor=white"/></a>
   <a href="LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/LICENSE-MIT-38BDF8?style=for-the-badge"/></a>
@@ -15,11 +15,11 @@
 
 <p align="center">
   <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white"/>
-  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-139_Endpoints_(15_Routers)-009688?style=flat-square&logo=fastapi&logoColor=white"/>
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-149_Endpoints_(15_Routers)-009688?style=flat-square&logo=fastapi&logoColor=white"/>
   <img alt="React 19" src="https://img.shields.io/badge/React-19.1-38BDF8?style=flat-square&logo=react&logoColor=white"/>
   <img alt="Three.js" src="https://img.shields.io/badge/Three.js-3D_Care_Twin_%26_Orb-0F172A?style=flat-square&logo=threedotjs&logoColor=white"/>
   <img alt="Vite 6" src="https://img.shields.io/badge/Vite-6.3-646CFF?style=flat-square&logo=vite&logoColor=white"/>
-  <img alt="SQLite WAL" src="https://img.shields.io/badge/SQLite-55_Tables_WAL_Mode-0284C7?style=flat-square&logo=sqlite&logoColor=white"/>
+  <img alt="SQLite WAL" src="https://img.shields.io/badge/SQLite-62_Tables_WAL_Mode-0284C7?style=flat-square&logo=sqlite&logoColor=white"/>
   <img alt="LangGraph" src="https://img.shields.io/badge/LangGraph-Multi--Agent_Triage-10B981?style=flat-square"/>
   <img alt="Bilingual" src="https://img.shields.io/badge/Language-বাংলা_%7C_English_%7C_Banglish-06B6D4?style=flat-square"/>
 </p>
@@ -35,7 +35,7 @@
   <a href="#-executive-overview--problem-statement"><b>Overview</b></a> ·
   <a href="#-visual-product-tour--verified-ui"><b>Visual Tour</b></a> ·
   <a href="#-ai-models--clinical-research-deep-dive"><b>Models &amp; Research</b></a> ·
-  <a href="#-frontend-backend-tests--audit-verification"><b>Tests (65/65)</b></a> ·
+  <a href="#-frontend-backend-tests--audit-verification"><b>Tests (71/71)</b></a> ·
   <a href="#-technical-architecture--engineering-pipelines"><b>Architecture</b></a> ·
   <a href="#-10-minute-local-quickstart"><b>Quickstart</b></a> ·
   <a href="#-where-everything-lives-project-map"><b>Project Map</b></a> ·
@@ -74,11 +74,11 @@ Across Bangladesh's **170+ million citizens**, district clinics and rural Upazil
 
 | Category | Verified Measurement | Ground Truth / Verification File |
 | :--- | :--- | :--- |
-| **Backend API Surface** | **139 route handlers** across **15 FastAPI routers** | [`services/api/src/shasthosetu_api/routers/`](services/api/src/shasthosetu_api/routers) · [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md) |
-| **Database Persistence** | **55 SQLite tables** (`54` in schema + replay nonce guard) in **WAL + `BEGIN IMMEDIATE`** | [`schema.sql`](services/api/src/shasthosetu_api/db/schema.sql) · [`docs/DATABASE.md`](docs/DATABASE.md) |
+| **Backend API Surface** | **149 route handlers** across **15 FastAPI routers** | [`services/api/src/shasthosetu_api/routers/`](services/api/src/shasthosetu_api/routers) · [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md) |
+| **Database Persistence** | **62 SQLite tables** (`48+` indexes) in **WAL + `BEGIN IMMEDIATE`** | [`schema.sql`](services/api/src/shasthosetu_api/db/schema.sql) · [`docs/DATABASE.md`](docs/DATABASE.md) |
 | **Clinical & Geo Directory** | **43 approved demo clinicians**, **8 departments**, **8 Bangladesh divisions**, **12 lab panels** | [`BangladeshCareMap.tsx`](apps/web/src/components/map/BangladeshCareMap.tsx) · [`seed_demo.py`](services/api/src/shasthosetu_api/seeds/seed_demo.py) |
 | **Hybrid RRF Clinical RAG** | **Recall@1: `95.00%` · Recall@3: `100.00%` · MRR: `0.9750`** ($N=20$ medical) | [`docs/evidence/AI_RAG_VOICE_OCR_01/rag_eval_table.md`](docs/evidence/AI_RAG_VOICE_OCR_01/rag_eval_table.md) |
-| **Automated Backend & Web Tests** | **`65 / 65` passed (`49` pytest + `16` vitest)** + **`0` TypeScript errors** | [`services/api/tests/`](services/api/tests) · [`apps/web/src/test/designSystem.test.tsx`](apps/web/src/test/designSystem.test.tsx) |
+| **Automated Backend & Web Tests** | **`71 / 71` passed (`55` pytest + `16` vitest)** + **`0` TypeScript errors** | [`services/api/tests/`](services/api/tests) · [`apps/web/src/test/designSystem.test.tsx`](apps/web/src/test/designSystem.test.tsx) |
 | **Audited ML / DL Modules** | **6 clinical research prototypes** (`7/7` read-only SHA-256 lock checks pass) | [`FINAL_AUDIT_SIGNOFF.md`](SHASTHOSETU_FINAL_DATASET_MODEL_AUDIT/final_lock/FINAL_AUDIT_SIGNOFF.md) · [`research/`](research) |
 | **MCP & Agent Orchestration** | **3 custom MCP servers** + **4 integrated public/SSE MCPs** + Live **LangGraph** | [`docs/mcp_architecture.md`](docs/mcp_architecture.md) · [`services/agents/`](services/agents) |
 | **Business & Commission Treasury** | **4 revenue verticals** (Diagnostic Lab 18%, Doctor 15%, ePharma 12%, Plan 20%), **5 bank escrow accounts**, live admin alerts & 6-month ledger | [`docs/BUSINESS_MODEL.md`](docs/BUSINESS_MODEL.md) · [`/admin/transactions`](apps/web/src/pages/AdminPortalPage.tsx) |
@@ -187,7 +187,7 @@ Every screenshot below was freshly captured (`1440×900`) from the live running 
 
 All automated suites across the Python backend, React/TypeScript frontend, E2E Playwright harness, MCP suite, and SHA-256 dataset lock are documented below so evaluators can reproduce every pass independently:
 
-### 1. Backend Automated Test Suite (`services/api/tests/` — **49 / 49 Passed**)
+### 1. Backend Automated Test Suite (`services/api/tests/` — **55 / 55 Passed**)
 
 ```powershell
 cd services/api
@@ -198,8 +198,9 @@ python -m pytest tests -q
 | Test File | Tests | What It Verifies |
 | :--- | :---: | :--- |
 | [`services/api/tests/test_ai_rag_voice_ocr.py`](services/api/tests/test_ai_rag_voice_ocr.py) | **25 Passed** | Hybrid RAG citation grounding, online & offline LLM fallback, Code 999 crisis escalation, BN/EN/Banglish prompt-injection refusals, Whisper audio draft gate (`is_confirmed`) & offline resilience, Safe-OCR `HTTP 422` reminder lock, clinician sign-off, RAG source governance |
-| [`services/api/tests/test_fullstack_api.py`](services/api/tests/test_fullstack_api.py) | **10 Passed** | Auth Argon2id login & role-escalation lockout, SQLite `BEGIN IMMEDIATE` slot lock (`HTTP 409`), simulated payment receipts, Support **`HTTP 403` Zero-PHI wall**, Pending doctor gate, cross-doctor IDOR denial, Blood Connect masking |
-| [`services/api/tests/test_ocr_regression.py`](services/api/tests/test_ocr_regression.py) | **10 Passed** | Safe-OCR medicine candidate normalization, brand name fuzzy recovery, timing/duration normalization, low-resolution unsharp mask enhancement, and HTTP 422 guardrails |
+| [`services/api/tests/test_fullstack_api.py`](services/api/tests/test_fullstack_api.py) | **11 Passed** | Auth Argon2id login & role-escalation lockout, SQLite `BEGIN IMMEDIATE` slot lock (`HTTP 409`), simulated payment receipts, Support **`HTTP 403` Zero-PHI wall**, Pending doctor gate, cross-doctor IDOR denial, Blood Connect masking, 6-month treasury & TNX-only monitor |
+| [`services/api/tests/test_ocr_regression.py`](services/api/tests/test_ocr_regression.py) | **9 Passed** | Safe-OCR medicine candidate normalization, brand name fuzzy recovery, timing/duration normalization, low-resolution unsharp mask enhancement, and HTTP 422 guardrails |
+| [`services/api/tests/test_final_round_hardening.py`](services/api/tests/test_final_round_hardening.py) | **6 Passed** | MCP server-verified RBAC & role-spoofing block (`401`/`ERR_ZERO_PHI_FORBIDDEN`), Admin-only journal sync, fail-closed CSRF (`403`), 10 MB audio upload cap (`413`), OWASP security headers, 2-device WebRTC consultation signaling/chat CSRF & owner leave, live LangGraph + 6-domain KG + MCP doctor matching |
 | [`services/api/tests/test_rag_metric_lock_02.py`](services/api/tests/test_rag_metric_lock_02.py) | **4 Passed** | Recomputes Dense (`0.9500` MRR), `BM25` (`0.8542` MRR, `EN-06` root-cause trace), and Hybrid RRF (`0.9750` MRR) metrics from raw traces and asserts exact parity with published tables |
 
 *(Additional standalone security & evaluation harnesses live in [`services/api/evals/`](services/api/evals): `test_demo_isolation_security.py`, `test_ocr_authorization_gate.py`, `test_webhook_security.py`, `verify_six_ai_tools.py`, `benchmark_all_rag_modes.py`.)*
@@ -244,7 +245,7 @@ graph TB
     end
 
     subgraph L2["2. FASTAPI GATEWAY (services/api · :8000)"]
-        GW["<b>15 Domain Routers · 139 Endpoints</b><br/>REST JSON · WebRTC Signaling · Multipart Upload"]:::apiLayer
+        GW["<b>15 Domain Routers · 149 Endpoints</b><br/>REST JSON · WebRTC Signaling · Multipart Upload"]:::apiLayer
     end
 
     subgraph L3["3. SECURITY &amp; CLINICAL SAFETY LAYER"]
@@ -261,7 +262,7 @@ graph TB
     end
 
     subgraph L6["6. LOCAL-FIRST STORAGE &amp; OLLAMA EDGE LLM"]
-        DB[("<b>SQLite 55 Tables (WAL Mode)</b><br/>PRAGMA foreign_keys=ON · BEGIN IMMEDIATE")]:::dbLayer
+        DB[("<b>SQLite 62 Tables (WAL Mode)</b><br/>PRAGMA foreign_keys=ON · BEGIN IMMEDIATE")]:::dbLayer
         OLL["<b>Ollama Local Runtime (:11434)</b><br/>Qwen 2.5 7B + bge-m3"]:::dbLayer
     end
 
@@ -375,6 +376,15 @@ cd apps\web && npm.cmd install && cd ..\..
 # Optional flags: .\start_shasthosetu.ps1 -ResetDemoDb -WithTunnel
 ```
 
+### Option B: One-Command Docker Compose (Reproducible Full Stack)
+```bash
+# Start FastAPI (:8000) + Nginx Code-Split Web (:8080)
+docker compose up --build
+
+# Or include local Ollama edge LLM + embeddings container:
+docker compose --profile ollama up --build
+```
+
 <details>
 <summary>
 <h3>
@@ -393,11 +403,11 @@ python -m venv .venv
 source .venv/bin/activate        # Windows: .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 
-# Seed 55 SQLite WAL tables (43 clinicians, 8 divisions, 5 demo accounts)
-PYTHONPATH="services/api/src:." python -m shasthosetu_api.seeds.seed_demo
+# Seed 62 SQLite WAL tables (43 clinicians, 8 divisions, 5 demo accounts)
+SHASTHOSETU_ENV=development SHASTHOSETU_ALLOW_DEMO=true PYTHONPATH="services/api/src:." python -m shasthosetu_api.seeds.seed_demo
 
 # Terminal 1: FastAPI backend (:8000, bound cleanly to 0.0.0.0)
-PYTHONPATH="services/api/src:." python -m uvicorn shasthosetu_api.main:app --host 0.0.0.0 --port 8000
+SHASTHOSETU_ENV=development SHASTHOSETU_ALLOW_DEMO=true PYTHONPATH="services/api/src:." python -m uvicorn shasthosetu_api.main:app --host 0.0.0.0 --port 8000
 
 # Terminal 2: React + Vite frontend (:5173)
 cd apps/web && npm install && npm run dev
@@ -457,14 +467,14 @@ ShasthoSetu-AI/
 │   └── src/test/designSystem.test.tsx             # 15 automated Vitest unit & accessibility tests (0 TS errors)
 │
 ├── services/
-│   ├── api/                                       # FastAPI Backend (15 Domain Routers · 139 Endpoints · 55 SQLite Tables)
-│   │   ├── src/shasthosetu_api/db/schema.sql      # 54 normalized SQLite tables (+ webhook_replay_nonces = 55) in WAL mode
+│   ├── api/                                       # FastAPI Backend (15 Domain Routers · 149 Endpoints · 62 SQLite Tables)
+│   │   ├── src/shasthosetu_api/db/schema.sql      # 62 normalized SQLite tables (48+ indexes) in WAL mode
 │   │   ├── src/shasthosetu_api/routers/           # auth, public, patient, doctor, consultations, blood_connect, ai_*, admin*, support
-│   │   ├── src/shasthosetu_api/services/          # rag_engine, safety_guard, ocr_service, ml_inference, voice_asr/tts
+│   │   ├── src/shasthosetu_api/services/          # rag_engine, graph_rag, safety_guard, ocr_service, ml_inference, voice_asr/tts
 │   │   ├── src/shasthosetu_api/seeds/seed_demo.py # Deterministic seeder (43 clinicians, 8 divisions, 5 demo personas)
 │   │   ├── evals/                                 # Quantitative RAG, OCR, Voice, security & isolation evaluators
-│   │   ├── tests/                                 # 38 automated pytest tests (test_ai_rag_voice_ocr, test_fullstack_api, metric_lock)
-│   │   └── passenger_wsgi.py                      # cPanel shared-hosting WSGI bridge
+│   │   ├── tests/                                 # 55 automated pytest tests (fullstack, AI/RAG/voice, OCR, metric-lock, security/LangGraph)
+│   │   └── requirements.lock                      # Pinned Python dependency lockfile for reproducible builds
 │   ├── agents/                                    # Live LangGraph clinical triage + CrewAI / AutoGen / OpenAI SDK adapters
 │   └── mcp/                                       # 3 custom MCP servers (guideline, directory, care_record) + verifier
 │
@@ -522,27 +532,27 @@ Synced directly with [`apps/web/src/data/teamData.ts`](apps/web/src/data/teamDat
     <td align="center" width="20%">
       <img src="apps/web/public/images/team/nakib_md_ashik.png" width="108" alt="Nakib Md Ashik"/><br/>
       <b>Nakib Md Ashik</b><br/>
-      <sub><b>Team Leader &amp; System Architect</b><br/>Bilingual RAG · Whisper · Full-Stack<br/><code>+880 1771449164</code><br/><code>ashiknakib25@gmail.com</code></sub>
+      <sub><b>Team Leader &amp; System Architect</b><br/>Bilingual RAG · Whisper · Full-Stack<br/><code>ashiknakib25@gmail.com</code></sub>
     </td>
     <td align="center" width="20%">
       <img src="apps/web/public/images/team/mynuddin_ahmed.png" width="108" alt="Mynuddin Ahmed"/><br/>
       <b>Mynuddin Ahmed</b><br/>
-      <sub><b>Frontend &amp; 3D Spatial UX</b><br/>Three.js 3D Twins · Leaflet Atlas<br/><code>+880 1643897205</code><br/><code>mayanahmedopu@gmail.com</code></sub>
+      <sub><b>Frontend &amp; 3D Spatial UX</b><br/>Three.js 3D Twins · Leaflet Atlas<br/><code>mayanahmedopu@gmail.com</code></sub>
     </td>
     <td align="center" width="20%">
       <img src="apps/web/public/images/team/hasin_ishruq.png" width="108" alt="Hasin Ishruq"/><br/>
       <b>Hasin Ishruq</b><br/>
-      <sub><b>Clinical AI &amp; ML Research</b><br/>EasyOCR · PyTorch · Guardrails<br/><code>+880 1405080369</code><br/><code>hasin.ishruq@gmail.com</code></sub>
+      <sub><b>Clinical AI &amp; ML Research</b><br/>EasyOCR · PyTorch · Guardrails<br/><code>hasin.ishruq@gmail.com</code></sub>
     </td>
     <td align="center" width="20%">
       <img src="apps/web/public/images/team/al_kabir.png" width="108" alt="Al Kabir"/><br/>
       <b>Al Kabir</b><br/>
-      <sub><b>Backend, Security &amp; Telemetry</b><br/>FastAPI · 55-Table WAL · Zero-PHI<br/><code>+880 01798323391</code><br/><code>alkabir.cse@gmail.com</code></sub>
+      <sub><b>Backend, Security &amp; Telemetry</b><br/>FastAPI · 62-Table WAL · Zero-PHI<br/><code>alkabir.cse@gmail.com</code></sub>
     </td>
     <td align="center" width="20%">
       <img src="apps/web/public/images/team/rifah_sunjidah_remu.png" width="108" alt="Rifah Sunjidah Remu"/><br/>
       <b>Rifah Sunjidah Remu</b><br/>
-      <sub><b>Clinical QA &amp; Health Informatics</b><br/>Dataset Validation · UAT · Audits<br/><code>+880 1798727607</code><br/><code>rifahsunjidahremu@gmail.com</code></sub>
+      <sub><b>Clinical QA &amp; Health Informatics</b><br/>Dataset Validation · UAT · Audits<br/><code>rifahsunjidahremu@gmail.com</code></sub>
     </td>
   </tr>
 </table>

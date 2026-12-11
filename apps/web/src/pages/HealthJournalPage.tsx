@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { apiGet, apiPost } from "../lib/apiClient";
+import { useAuth } from "../lib/authContext";
 import { useI18n } from "../lib/i18n";
 import { PublicFloatingHeader } from "../components/layout/PublicFloatingHeader";
 import { PublicFooter } from "../components/layout/PublicFooter";
@@ -99,6 +100,8 @@ interface FeedResponse {
 
 export function HealthJournalPage() {
   const { locale } = useI18n();
+  const { user } = useAuth();
+  const isAdmin = user?.primary_role === "ADMIN";
   const [data, setData] = useState<FeedResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
@@ -173,21 +176,28 @@ export function HealthJournalPage() {
             </div>
 
             <div className="flex flex-col items-start lg:items-end gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => void handleManualSync()}
-                disabled={syncing}
-                className="min-h-11 px-5 rounded-full bg-gradient-to-r from-[#38bdf8] to-[#2dd4bf] text-slate-950 font-bold text-xs inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
-              >
-                <RefreshCw className={`w-4 h-4 ${syncing ? "animate-spin" : ""}`} />
-                {syncing
-                  ? locale === "bn"
-                    ? "ফিড সিঙ্ক হচ্ছে..."
-                    : "Syncing Live Feeds..."
-                  : locale === "bn"
-                  ? "লাইভ অফিসিয়াল ফিড রিফ্রেশ"
-                  : "Refresh Official Feeds"}
-              </button>
+              {isAdmin ? (
+                <button
+                  type="button"
+                  onClick={() => void handleManualSync()}
+                  disabled={syncing}
+                  className="min-h-11 px-5 rounded-full bg-gradient-to-r from-[#38bdf8] to-[#2dd4bf] text-slate-950 font-bold text-xs inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                >
+                  <RefreshCw className={`w-4 h-4 ${syncing ? "animate-spin" : ""}`} />
+                  {syncing
+                    ? locale === "bn"
+                      ? "ফিড সিঙ্ক হচ্ছে..."
+                      : "Syncing Live Feeds..."
+                    : locale === "bn"
+                    ? "লাইভ অফিসিয়াল ফিড রিফ্রেশ (Admin)"
+                    : "Refresh Official Feeds (Admin)"}
+                </button>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-emerald-950/70 border border-emerald-500/35 text-emerald-300 text-[11px] font-mono">
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  {locale === "bn" ? "যাচাইকৃত অফিসিয়াল ফিড (Admin-Synced)" : "Verified Official Feed (Admin-Synced)"}
+                </span>
+              )}
               {data?.last_sync && (
                 <span className="text-[10px] font-mono text-slate-400">
                   Cache {data.last_sync.status} • {data.last_sync.completed_at_utc.slice(0, 16).replace("T", " ")} UTC

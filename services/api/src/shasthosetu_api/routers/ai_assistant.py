@@ -3,12 +3,12 @@ from __future__ import annotations
 import json
 from typing import Optional
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from ..core.audit import record_audit
-from ..core.dependencies import get_current_user, get_optional_user
+from ..core.dependencies import get_current_user, get_optional_user, verify_csrf_token
 from ..core.security import enforce_rate_limit, new_id, utc_now_iso
 from ..db.sqlite import get_db_conn, row_to_dict, rows_to_dicts
 from ..services.model_manager import get_full_runtime_status
@@ -66,9 +66,41 @@ def ai_models_status():
     return status_info
 
 
+MAX_AUDIO_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
+
+
+async def _read_bounded_audio(upload: UploadFile, max_bytes: int = MAX_AUDIO_UPLOAD_BYTES) -> bytes:
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        chunk = await upload.read(65536)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise HTTPException(
+                status_code=413,
+                detail=f"Audio upload exceeds maximum allowed size of {max_bytes // (1024 * 1024)} MB.",
+            )
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
 @router.post("/chat")
-def ai_chat(payload: ChatRequest, user: Optional[dict] = Depends(get_optional_user)):
-    enforce_rate_limit(f"ai_chat:{user['id'] if user else 'anon'}", max_requests=30, window_seconds=60)
+def ai_chat(
+    payload: ChatRequest,
+    request: Request,
+    user: Optional[dict] = Depends(get_optional_user),
+):
+    if user:
+        verify_csrf_token(request, user)
+    enforce_rate_limit(
+        "ai_chat",
+        max_requests=30,
+        window_seconds=60,
+        request=request,
+        identifier=user["id"] if user else None,
+    )
     role = user["primary_role"] if user else "PUBLIC"
 
     with get_db_conn() as conn:
@@ -470,16 +502,25 @@ def set_voice_consent(payload: VoiceConsentRequest, user: dict = Depends(get_cur
 
 @router.post("/voice/transcribe")
 async def voice_transcribe(
+    request: Request,
     file: UploadFile = File(...),
     language_mode: str = Form(default="auto"),
     user: Optional[dict] = Depends(get_optional_user),
 ):
-    enforce_rate_limit(f"ai_asr:{user['id'] if user else 'anon'}", max_requests=20, window_seconds=60)
+    if user:
+        verify_csrf_token(request, user)
+    enforce_rate_limit(
+        "ai_asr",
+        max_requests=20,
+        window_seconds=60,
+        request=request,
+        identifier=user["id"] if user else None,
+    )
     with get_db_conn() as conn:
         if not _is_flag_enabled(conn, "voice_ai_enabled", True):
             raise HTTPException(status_code=503, detail="Voice AI transcription is disabled by Admin feature flag.")
 
-    audio_bytes = await file.read()
+    audio_bytes = await _read_bounded_audio(file)
     fname = file.filename or "voice.wav"
     mode = language_mode if language_mode in {"auto", "bn", "en"} else "auto"
 
@@ -536,8 +577,11 @@ async def voice_transcribe(
 def confirm_voice_transcript(
     asr_job_id: str,
     payload: VoiceConfirmRequest,
+    request: Request,
     user: Optional[dict] = Depends(get_optional_user),
 ):
+    if user:
+        verify_csrf_token(request, user)
     with get_db_conn() as conn:
         job = row_to_dict(conn.execute("SELECT * FROM ai_asr_jobs WHERE id = ?", (asr_job_id,)).fetchone())
         if not job:
@@ -572,8 +616,20 @@ def voice_tts_status():
 
 
 @router.post("/voice/speak")
-def voice_speak(payload: SpeakRequest, user: Optional[dict] = Depends(get_optional_user)):
-    enforce_rate_limit(f"ai_tts:{user['id'] if user else 'anon'}", max_requests=25, window_seconds=60)
+def voice_speak(
+    payload: SpeakRequest,
+    request: Request,
+    user: Optional[dict] = Depends(get_optional_user),
+):
+    if user:
+        verify_csrf_token(request, user)
+    enforce_rate_limit(
+        "ai_tts",
+        max_requests=25,
+        window_seconds=60,
+        request=request,
+        identifier=user["id"] if user else None,
+    )
     with get_db_conn() as conn:
         if not _is_flag_enabled(conn, "voice_ai_enabled", True):
             return JSONResponse(

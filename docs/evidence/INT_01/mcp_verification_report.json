@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-11-20T16:03:27.976503+00:00",
+  "generated_at_utc": "2026-12-11T06:32:31.348998+00:00",
   "protocol_client": "mcp.ClientSession (stdio JSON-RPC)",
   "summary": {
     "custom_built_total": 3,
@@ -467,7 +467,7 @@
           }
         }
       ],
-      "latency_ms": 609.2
+      "latency_ms": 599.0
     },
     {
       "server_id": "directory-mcp",
@@ -753,7 +753,7 @@
           }
         }
       ],
-      "latency_ms": 548.5
+      "latency_ms": 570.8
     },
     {
       "server_id": "care-record-mcp",
@@ -815,7 +815,7 @@
             },
             "counts": {
               "appointments": 11,
-              "medication_plans": 11,
+              "medication_plans": 12,
               "pcos_cycle_logs": 2,
               "pediatric_vaccines": 0
             }
@@ -827,9 +827,9 @@
           "is_error": false,
           "preview": {
             "found": true,
-            "ocr_job_id": "ocr-job-1f1850f2af894155",
-            "job_status": "NEEDS_REVIEW",
-            "authorization_state": "RAW_OCR",
+            "ocr_job_id": "ocr-test-auth-f20003d7",
+            "job_status": "SCHEDULED",
+            "authorization_state": "AUTHORIZED_MEDICATION_PLAN",
             "uncertain_fields_count": 0,
             "can_activate_reminder": false,
             "http_gate_code": 422,
@@ -846,38 +846,38 @@
           "preview": {
             "allowed": true,
             "requester_role": "ADMIN",
-            "total_audit_log_rows": 2054,
+            "total_audit_log_rows": 2300,
             "doctor_verification_events_count": 4,
             "recent_events": [
               {
-                "id": "aud-c4f6296b3aeb4359",
+                "id": "aud-a5b276f599cd4be0",
                 "actor_role": "PATIENT",
-                "action_type": "MEDICATION_PLAN_CLINICIAN_AUTHORIZED_PLAN",
-                "target_resource": "medication_plans",
+                "action_type": "PRESCRIPTION_OCR_UPLOADED",
+                "target_resource": "ocr_jobs",
                 "outcome": "SUCCESS",
-                "created_at_utc": "2026-11-20T16:02:38.298Z"
+                "created_at_utc": "2026-12-11T06:32:20.791Z"
               },
               {
-                "id": "aud-ea73aa045d684ce5",
+                "id": "aud-1b8d6d30a71b4906",
+                "actor_role": "PATIENT",
+                "action_type": "AI_RAG_CHAT_TURN",
+                "target_resource": "ai_chat_sessions",
+                "outcome": "SUCCESS",
+                "created_at_utc": "2026-12-11T06:32:16.370Z"
+              },
+              {
+                "id": "aud-b98e1e34ee6944c2",
                 "actor_role": "PATIENT",
                 "action_type": "LOGIN_SUCCESS",
                 "target_resource": "sessions",
                 "outcome": "SUCCESS",
-                "created_at_utc": "2026-11-20T16:02:38.289Z"
-              },
-              {
-                "id": "aud-ad321ddbc9424e76",
-                "actor_role": "DOCTOR",
-                "action_type": "OCR_CLINICIAN_VERIFY",
-                "target_resource": "ocr_jobs",
-                "outcome": "SUCCESS",
-                "created_at_utc": "2026-11-20T16:02:38.241Z"
+                "created_at_utc": "2026-12-11T06:32:16.354Z"
               }
             ]
           }
         }
       ],
-      "latency_ms": 535.9
+      "latency_ms": 553.6
     }
   ],
   "public_servers": [
@@ -927,7 +927,7 @@
           "preview": "Allowed directories:\nF:\\Clude cccccccccccccccccccccccc\\data we test\\docs\nF:\\Clude cccccccccccccccccccccccc\\data we test\\SHASTHOSETU_FINAL_DATASET_MODEL_AUDIT\\final_lock"
         }
       ],
-      "latency_ms": 1009.8
+      "latency_ms": 1497.8
     },
     {
       "server_id": "memory",
@@ -1019,7 +1019,7 @@
           }
         }
       ],
-      "latency_ms": 1268.0
+      "latency_ms": 792.3
     },
     {
       "server_id": "sequential-thinking",
@@ -1061,7 +1061,7 @@
           }
         }
       ],
-      "latency_ms": 613.8
+      "latency_ms": 1022.5
     }
   ],
   "external_sse_servers": [
@@ -1071,7 +1071,7 @@
       "url": "https://cloudcamp-bd-mcp.equisaas-bd.com",
       "reachable": true,
       "http_status": 403,
-      "latency_ms": 133.2,
+      "latency_ms": 7110.1,
       "note": "Endpoint responded with HTTP 403 (configured external SSE server)"
     }
   ]

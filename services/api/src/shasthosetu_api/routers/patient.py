@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from ..core.audit import mask_personal_identifier, notify_user, record_audit
-from ..core.dependencies import get_optional_user, require_role
+from ..core.dependencies import get_current_user, get_optional_user, require_role
 from ..core.security import new_id, sha256_hex, utc_now_iso
 from ..db.sqlite import get_db_conn, row_to_dict, rows_to_dicts
 from ..seeds.seed_demo import _recompute_bank_balances, _seed_business_and_six_month_ledger
@@ -1170,14 +1170,11 @@ def submit_pediatric_triage(payload: PediatricIntakeRequest, user: dict = Depend
 
 
 @router.post("/payments/universal-checkout", status_code=201)
-def universal_storefront_checkout(payload: UniversalCheckoutRequest, request: Request):
+def universal_storefront_checkout(
+    payload: UniversalCheckoutRequest,
+    user: dict = Depends(get_current_user),
+):
     """Records any ePharma medicine purchase, diagnostic lab test booking, consultation, or health plan payment directly into the Admin Bank & Commission Ledger."""
-    user = get_optional_user(request)
-    if not user:
-        raise HTTPException(
-            status_code=401,
-            detail="Authentication required. Please sign in to proceed with secure payment.",
-        )
     default_beneficiaries = {
         "EPHARMA_SALE": "Square / Beximco ePharma Hub (88% Vendor Share)",
         "DIAGNOSTIC_TEST": "Certified Diagnostic Lab Partner (82% Lab Share)",

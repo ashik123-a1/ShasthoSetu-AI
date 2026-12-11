@@ -257,21 +257,29 @@ def transcribe_audio_bytes(
     language_mode: str = "auto",
 ) -> dict[str, Any]:
     """Transcribe Bengali, English, or Auto audio using verified local Whisper checkpoints."""
+    t0 = time.perf_counter()
+    # Always validate & decode audio first so corrupt/empty uploads fail closed with HTTP 400
+    if sf is not None or av is not None:
+        audio, duration_sec, fmt = decode_audio_to_16k_mono(audio_bytes, filename)
+    else:
+        if not audio_bytes or len(audio_bytes) < 64:
+            raise ValueError("Uploaded audio clip is empty or too short.")
+        audio, duration_sec, fmt = np.zeros(TARGET_SR, dtype=np.float32), 0.0, "wav"
+
     if not settings.voice_ai_enabled or not settings.ai_inference_enabled or not WHISPER_AVAILABLE:
         return {
-            "transcript": "[Voice AI offline on shared hosting mode]",
+            "raw_transcript": "",
+            "transcript": "",
             "detected_language": language_mode if language_mode in {"bn", "en"} else "bn",
-            "model_id": "whisper-offline",
-            "duration_sec": 0.0,
-            "latency_ms": 0.1,
+            "model_id": "whisper-offline-fallback",
+            "audio_format": fmt,
+            "duration_sec": duration_sec,
+            "latency_ms": round((time.perf_counter() - t0) * 1000, 1),
             "device": "cpu",
-            "status": "OFFLINE",
-            "message": "Voice AI inference offline on shared hosting mode",
-            "mode": "cpanel_lightweight",
-            "limitation": "Voice AI inference disabled on low-resource hosting tier."
+            "status": "MODEL_UNAVAILABLE",
+            "limitation_note": "Local Whisper ASR is offline in lightweight/CI mode; type or edit text manually.",
+            "limitation": "Local Whisper ASR is offline in lightweight/CI mode.",
         }
-    t0 = time.perf_counter()
-    audio, duration_sec, fmt = decode_audio_to_16k_mono(audio_bytes, filename)
     mode = language_mode if language_mode in {"auto", "bn", "en"} else "auto"
 
     lock = get_model_lock()

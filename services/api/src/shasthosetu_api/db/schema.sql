@@ -996,4 +996,29 @@ CREATE TABLE IF NOT EXISTS consultation_messages (
 );
 CREATE INDEX IF NOT EXISTS idx_consultation_messages_room ON consultation_messages(room_id, created_at_utc);
 
+-- 6. DURABLE WEBHOOK REPLAY PROTECTION & CLINICAL/BILLING SECONDARY INDEXES
+CREATE TABLE IF NOT EXISTS webhook_replay_nonces (
+    nonce_key TEXT PRIMARY KEY,
+    received_at REAL NOT NULL,
+    expires_at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_webhook_nonces_expires ON webhook_replay_nonces(expires_at);
+
+CREATE INDEX IF NOT EXISTS idx_demo_payments_appt_status ON demo_payments(appointment_id, status);
+CREATE INDEX IF NOT EXISTS idx_demo_receipts_payment ON demo_receipts(payment_id);
+CREATE INDEX IF NOT EXISTS idx_consultation_notes_appt ON consultation_notes(appointment_id, created_at_utc);
+CREATE INDEX IF NOT EXISTS idx_eprescriptions_appt_patient ON eprescriptions(appointment_id, patient_profile_id);
+CREATE INDEX IF NOT EXISTS idx_ocr_jobs_doc_created ON ocr_jobs(document_id, created_at_utc);
+CREATE INDEX IF NOT EXISTS idx_ocr_fields_job ON ocr_fields(ocr_job_id, group_index);
+CREATE INDEX IF NOT EXISTS idx_medication_plans_patient ON medication_plans(patient_profile_id, status);
+CREATE INDEX IF NOT EXISTS idx_medication_events_plan ON medication_events(plan_id, due_utc);
+CREATE INDEX IF NOT EXISTS idx_support_tickets_requester ON support_tickets(requester_user_id, status);
+CREATE INDEX IF NOT EXISTS idx_support_messages_ticket ON support_messages(ticket_id, created_at_utc);
+CREATE INDEX IF NOT EXISTS idx_pcos_cycles_patient ON pcos_cycle_entries(patient_profile_id, start_date);
+CREATE INDEX IF NOT EXISTS idx_pediatric_cases_child ON pediatric_intake_cases(child_profile_id, created_at_utc);
+CREATE INDEX IF NOT EXISTS idx_pediatric_vaccines_child ON pediatric_vaccine_records(child_profile_id, status);
+CREATE INDEX IF NOT EXISTS idx_diagnostic_orders_patient ON diagnostic_demo_orders(patient_profile_id, created_at_utc);
+CREATE INDEX IF NOT EXISTS idx_doctor_avail_rules_doc ON doctor_availability_rules(doctor_id, is_active, weekday);
+
+
 

@@ -33,7 +33,10 @@ def verify_csrf_token(request: Request, user: dict) -> None:
         return
     expected_csrf = user.get("csrf_token")
     if not expected_csrf:
-        return
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="CSRF_TOKEN_INVALID: Session is missing a valid CSRF token.",
+        )
     supplied_csrf = (
         request.headers.get("X-CSRF-Token")
         or request.headers.get("x-csrf-token")

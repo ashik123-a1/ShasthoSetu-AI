@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import secrets
 import threading
 import time
@@ -123,18 +124,25 @@ def enforce_rate_limit(
 
     # Persistent SQLite store shared across workers & process restarts
     try:
+        import sqlite3
         from ..db.sqlite import get_db_conn
 
         with _RATE_LOCK, get_db_conn() as conn:
-            conn.execute(
-                "CREATE TABLE IF NOT EXISTS rate_limit_buckets ("
-                "bucket_key TEXT NOT NULL, hit_ts REAL NOT NULL)"
-            )
-            conn.execute(
-                "CREATE INDEX IF NOT EXISTS idx_rate_limit_key_ts ON rate_limit_buckets(bucket_key, hit_ts)"
-            )
-            conn.execute("BEGIN IMMEDIATE;")
-            conn.execute("DELETE FROM rate_limit_buckets WHERE hit_ts < ?", (cutoff_wall,))
+            try:
+                conn.execute("BEGIN IMMEDIATE;")
+                conn.execute("DELETE FROM rate_limit_buckets WHERE hit_ts < ?", (cutoff_wall,))
+            except sqlite3.OperationalError:
+                if conn.in_transaction:
+                    conn.execute("ROLLBACK;")
+                conn.execute(
+                    "CREATE TABLE IF NOT EXISTS rate_limit_buckets ("
+                    "bucket_key TEXT NOT NULL, hit_ts REAL NOT NULL)"
+                )
+                conn.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_rate_limit_key_ts ON rate_limit_buckets(bucket_key, hit_ts)"
+                )
+                conn.execute("BEGIN IMMEDIATE;")
+                conn.execute("DELETE FROM rate_limit_buckets WHERE hit_ts < ?", (cutoff_wall,))
             cnt = conn.execute(
                 "SELECT COUNT(*) FROM rate_limit_buckets WHERE bucket_key = ? AND hit_ts >= ?",
                 (effective_key, cutoff_wall),

@@ -82,6 +82,10 @@ LIVE_ONLINE_LINK.txt
 /demo/
 /submission/
 /_reference_repos/
+/cpanel/
+apps/web/public/*.mp4
+apps/web/public/*.mp3
+apps/web/public/voice_demos/
 apps/web/public/images/hero/hero-doctors-cutout.png
 apps/web/public/images/hero/hero-doctors-back-to-back-cutout.png
 apps/web/public/images/team/team_docx_image_*.jpg
@@ -125,6 +129,10 @@ scripts/capture_video_scenes.js
 scripts/synthesize_narration.py
 scripts/verify_video_privacy_screening.py
 scripts/debug_combo_rag.py
+scripts/v3_*
+scripts/v4_*
+scripts/build_cloudcamp_*
+scripts/prepare_cpanel_package.py
 .cursor/
 .kiro/
 .specify/

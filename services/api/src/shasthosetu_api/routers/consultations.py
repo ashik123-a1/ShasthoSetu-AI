@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 from typing import Any, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -82,7 +83,8 @@ def _verify_room_access_and_payment(room_id: str, user: dict) -> dict[str, Any]:
             return apt
 
         # Fallback for unlinked generic preview rooms:
-        if settings.env == "production":
+        current_env = os.getenv("SHASTHOSETU_ENV", settings.env).lower()
+        if current_env == "production":
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="ERR_ROOM_NOT_FOUND: Consultation appointment not found.",
@@ -420,10 +422,11 @@ def leave_room(
     peer_id: str,
     user: dict = Depends(get_current_user),
 ):
+    _verify_room_access_and_payment(room_id, user)
     norm_id = room_id.strip().lower()
     with get_db_conn() as conn:
         conn.execute(
-            "DELETE FROM consultation_peers WHERE room_id = ? AND peer_id = ?",
-            (norm_id, peer_id),
+            "DELETE FROM consultation_peers WHERE room_id = ? AND peer_id = ? AND user_id = ?",
+            (norm_id, peer_id, user["id"]),
         )
     return {"status": "left"}

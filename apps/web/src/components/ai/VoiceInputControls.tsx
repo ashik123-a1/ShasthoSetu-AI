@@ -15,7 +15,7 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
-import { apiPost, apiPostForm } from "../../lib/apiClient";
+import { apiPost, apiPostForm, getActiveCsrfToken } from "../../lib/apiClient";
 
 // Narrow local interface for Web Speech API without mutating tsconfig globals
 interface BrowserSpeechAlternative {
@@ -179,10 +179,14 @@ export async function speakVoiceReply(
 
   if (serverSupported) {
     try {
+      const csrf = getActiveCsrfToken();
       const resp = await fetch("/v1/ai/voice/speak", {
         method: "POST",
         credentials: "include",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(csrf ? { "X-CSRF-Token": csrf } : {}),
+        },
         body: JSON.stringify({ text: clean, language }),
       });
       const ct = resp.headers.get("content-type") || "";
@@ -949,10 +953,14 @@ export function TtsSpeakControl({
 
     setState("LOADING");
     try {
+      const csrf = getActiveCsrfToken();
       const resp = await fetch("/v1/ai/voice/speak", {
         method: "POST",
         credentials: "include",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(csrf ? { "X-CSRF-Token": csrf } : {}),
+        },
         body: JSON.stringify({ text: cleanedText, language }),
       });
       const ct = resp.headers.get("content-type") || "";

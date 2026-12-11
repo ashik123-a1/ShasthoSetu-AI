@@ -11,11 +11,13 @@ import hashlib
 import time
 import sqlite3
 from typing import Any
-from fastapi import APIRouter, HTTPException, Header, Query
+from fastapi import APIRouter, HTTPException, Header, Query, Request
 from pydantic import BaseModel, Field
 
 import sys
 from pathlib import Path
+
+from ..core.security import enforce_rate_limit
 
 try:
     from shasthosetu_api.db.sqlite import get_db_conn
@@ -111,17 +113,20 @@ class BloodWebhookPayload(BaseModel):
 
 
 @router.post("/agents/orchestrate")
-def orchestrate_clinical_agent(payload: OrchestrateRequest) -> dict[str, Any]:
+def orchestrate_clinical_agent(payload: OrchestrateRequest, request: Request) -> dict[str, Any]:
     """
     Invokes the deterministic 5-node LangGraph clinical triage state machine.
     """
+    enforce_rate_limit("agent_orchestrate", max_requests=30, window_seconds=60, request=request)
     if not payload.query.strip():
         raise HTTPException(status_code=400, detail="Query cannot be empty")
+    if langgraph_triage_engine is None:
+        raise HTTPException(status_code=503, detail="LangGraph triage engine is unavailable in this environment.")
 
     result = langgraph_triage_engine.run(query=payload.query.strip(), language=payload.language)
     return {
         "ok": True,
-        "engine": "LangGraph Clinical Multi-Agent v2.0",
+        "engine": "LangGraph Clinical Multi-Agent v2.1 (Live Hybrid RAG + 6-Domain KG + MCP)",
         "result": result
     }
 

@@ -5,8 +5,8 @@ from dataclasses import replace
 import pytest
 from starlette.testclient import TestClient
 
-from shasthosetu_api import config
-from shasthosetu_api.routers import auth
+from shasthosetu_api import config, main
+from shasthosetu_api.routers import auth, consultations
 
 _orig_request = TestClient.request
 
@@ -36,6 +36,9 @@ def ensure_test_environment(monkeypatch):
     tripping the production security gate.
     """
     monkeypatch.setenv("SHASTHOSETU_ENV", "development")
-    dev_settings = replace(config.settings, env="development")
+    monkeypatch.setenv("SHASTHOSETU_ALLOW_DEMO", "true")
+    dev_settings = replace(config.settings, env="development", allow_demo_accounts=True)
     monkeypatch.setattr(config, "settings", dev_settings)
     monkeypatch.setattr(auth, "settings", dev_settings)
+    monkeypatch.setattr(consultations, "settings", dev_settings)
+    monkeypatch.setattr(main, "settings", dev_settings)

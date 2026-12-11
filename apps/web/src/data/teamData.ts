@@ -5,7 +5,6 @@ export interface TeamMember {
   nameBn: string;
   role: string;
   roleBn: string;
-  phone: string;
   email: string;
   image: string;
   badge: string;
@@ -34,7 +33,6 @@ export const OFFICIAL_TEAM_MEMBERS: TeamMember[] = [
     nameBn: "নকীব মো: আশিক",
     role: "Team Leader & System Architect",
     roleBn: "টিম লিডার ও প্রধান সিস্টেম আর্কিটেক্ট",
-    phone: "+880 1771449164",
     email: "ashiknakib25@gmail.com",
     image: "/images/team/nakib_md_ashik.png",
     badge: "Leadership & Full-Stack Architecture",
@@ -51,7 +49,6 @@ export const OFFICIAL_TEAM_MEMBERS: TeamMember[] = [
     nameBn: "মঈনুদ্দিন আহমেদ",
     role: "Frontend & 3D Geospatial UI/UX Designer",
     roleBn: "ফ্রন্টএন্ড ও ৩ডি জিওস্প্যাশিয়াল UI/UX ডিজাইনার",
-    phone: "+880 1643897205",
     email: "mayanahmedopu@gmail.com",
     image: "/images/team/mynuddin_ahmed.png",
     badge: "3D Twin & Visual Engineering",
@@ -67,7 +64,6 @@ export const OFFICIAL_TEAM_MEMBERS: TeamMember[] = [
     nameBn: "হাসিন ইশরুক",
     role: "Clinical AI & ML Research Engineer",
     roleBn: "ক্লিনিক্যাল এআই ও মেশিন লার্নিং রিসার্চ ইঞ্জিনিয়ার",
-    phone: "+880 1405080369",
     email: "hasin.ishruq@gmail.com",
     image: "/images/team/hasin_ishruq.png",
     badge: "Multimodal Vision & OCR",
@@ -83,12 +79,11 @@ export const OFFICIAL_TEAM_MEMBERS: TeamMember[] = [
     nameBn: "আল কবির",
     role: "Backend, Security & Telemetry Engineer",
     roleBn: "ব্যাকএন্ড, সিকিউরিটি ও টেলিমেট্রি ইঞ্জিনিয়ার",
-    phone: "+880 01798323391",
     email: "alkabir.cse@gmail.com",
     image: "/images/team/al_kabir.png",
     badge: "SQLite Security & Zero-PHI",
     badgeBn: "SQLite সিকিউরিটি ও জিরো-PHI",
-    skills: ["FastAPI Microservices", "SQLite 54 Tables", "Zero-PHI HTTP 403", "Audit Trail", "WebRTC Signaling"],
+    skills: ["FastAPI Microservices", "SQLite 62 Tables", "Zero-PHI HTTP 403", "Audit Trail", "WebRTC Signaling"],
     bio: "Architected the FastAPI backend, atomic SQLite BEGIN IMMEDIATE concurrency locks, Zero-PHI support isolation, and multi-device WebRTC signaling.",
     bioBn: "FastAPI ব্যাকএন্ড, অ্যাটমিক SQLite কনকারেন্সি লকিং, জিরো-PHI ডেটা আইসোলেশন এবং মাল্টি-ডিভাইস WebRTC কল সিগন্যালিং সিস্টেম তৈরি করেছেন।",
   },
@@ -99,7 +94,6 @@ export const OFFICIAL_TEAM_MEMBERS: TeamMember[] = [
     nameBn: "রিফাহ সানজিদা রেমু",
     role: "Clinical QA & Health Informatics Engineer",
     roleBn: "ক্লিনিক্যাল QA ও হেলথ ইনফরমেটিক্স ইঞ্জিনিয়ার",
-    phone: "+880 1798727607",
     email: "rifahsunjidahremu@gmail.com",
     image: "/images/team/rifah_sunjidah_remu.png",
     badge: "Clinical QA & Dataset Validation",

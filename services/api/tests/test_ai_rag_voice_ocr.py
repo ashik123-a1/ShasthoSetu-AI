@@ -649,7 +649,9 @@ def test_qa_fix_8_rag_and_voice_online_and_offline_resilience(client: TestClient
         wf.writeframes(samples.tobytes())
     valid_wav_bytes = wav_buf.getvalue()
 
-    # 3. Voice ASR when Whisper is AVAILABLE locally (resolves ~/.cache/huggingface/hub)
+    # 3. Voice ASR when Whisper is AVAILABLE locally (resolves ~/.cache/huggingface/hub);
+    # in lightweight CI (AI_INFERENCE_ENABLED=false or no HF cache), verify graceful MODEL_UNAVAILABLE fallback
+    _, _, has_local_whisper = asr_mod._resolve_cached_whisper_model("openai/whisper-small", is_finetuned_bn=False)
     r_asr_on = client.post(
         "/v1/ai/voice/transcribe",
         files={"file": ("tone.wav", valid_wav_bytes, "audio/wav")},
@@ -657,8 +659,12 @@ def test_qa_fix_8_rag_and_voice_online_and_offline_resilience(client: TestClient
     )
     assert r_asr_on.status_code == 200
     d_asr_on = r_asr_on.json()
-    assert d_asr_on["status"] == "TRANSCRIBED"
-    assert "whisper" in d_asr_on["model_id"]
+    if asr_mod.settings.ai_inference_enabled and asr_mod.WHISPER_AVAILABLE and has_local_whisper:
+        assert d_asr_on["status"] == "TRANSCRIBED"
+        assert "whisper" in d_asr_on["model_id"]
+    else:
+        assert d_asr_on["status"] == "MODEL_UNAVAILABLE"
+        assert "whisper" in d_asr_on["model_id"]
 
     # 4. Voice ASR when Whisper is UNAVAILABLE / OFFLINE: returns HTTP 200 clean fallback instead of 503 crash
     monkeypatch.setattr(asr_mod, "_load_whisper", lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("Simulated offline Whisper")))

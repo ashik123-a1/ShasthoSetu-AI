@@ -16,7 +16,7 @@ import {
   VolumeX,
   XCircle,
 } from "lucide-react";
-import { apiDelete, apiGet, apiPost } from "../../lib/apiClient";
+import { apiDelete, apiGet, apiPost, getActiveCsrfToken } from "../../lib/apiClient";
 import { useAuth } from "../../lib/authContext";
 import { useI18n } from "../../lib/i18n";
 import { CitationDrawer, type CitationRef } from "./CitationDrawer";
@@ -222,11 +222,15 @@ export function AiHealthAssistant({
     abortRef.current = ctrl;
 
     try {
+      const csrf = getActiveCsrfToken();
       const resp = await fetch("/v1/ai/chat", {
         method: "POST",
         credentials: "include",
         signal: ctrl.signal,
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(csrf ? { "X-CSRF-Token": csrf } : {}),
+        },
         body: JSON.stringify({
           query: clean,
           session_id: authenticated ? activeSessionId : null,

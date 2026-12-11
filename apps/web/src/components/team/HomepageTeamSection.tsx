@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Copy, Github, Mail, Phone, Sparkles, Users } from "lucide-react";
+import { Check, Copy, Github, Mail, Sparkles, Users } from "lucide-react";
 import { OFFICIAL_TEAM_MEMBERS, TEAM_INFO } from "../../data/teamData";
 import { useI18n } from "../../lib/i18n";
 import { TeamRosterModal } from "./TeamRosterModal";
@@ -101,19 +101,19 @@ export function HomepageTeamSection() {
               <div className="pt-3 border-t border-white/10 space-y-2">
                 <button
                   type="button"
-                  onClick={() => copyToClipboard(m.phone, m.id)}
-                  className="w-full min-h-9 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 hover:border-cyan-400/50 text-cyan-300 text-xs font-mono font-bold flex items-center justify-between cursor-pointer transition"
+                  onClick={() => copyToClipboard(m.email, m.id)}
+                  className="w-full min-h-9 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 hover:border-cyan-400/50 text-cyan-300 text-[11px] font-mono font-bold flex items-center justify-between gap-2 cursor-pointer transition"
                 >
-                  <span className="flex items-center gap-1.5">
-                    <Phone className="w-3.5 h-3.5" />
-                    <span>{m.phone}</span>
+                  <span className="flex items-center gap-1.5 min-w-0">
+                    <Mail className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{m.email}</span>
                   </span>
                   {copiedId === m.id ? (
-                    <span className="text-[10px] text-emerald-400 font-sans font-bold flex items-center gap-1">
+                    <span className="text-[10px] text-emerald-400 font-sans font-bold flex items-center gap-1 shrink-0">
                       <Check className="w-3 h-3" /> Copied
                     </span>
                   ) : (
-                    <Copy className="w-3 h-3 text-slate-400" />
+                    <Copy className="w-3 h-3 text-slate-400 shrink-0" />
                   )}
                 </button>
 
@@ -122,7 +122,7 @@ export function HomepageTeamSection() {
                   className="w-full min-h-9 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white text-[11px] flex items-center justify-center gap-1.5 cursor-pointer transition truncate"
                 >
                   <Mail className="w-3.5 h-3.5 text-teal-400 shrink-0" />
-                  <span className="truncate">{m.email}</span>
+                  <span className="truncate">{locale === "bn" ? "ইমেইল পাঠান" : "Send Email"}</span>
                 </a>
               </div>
             </div>

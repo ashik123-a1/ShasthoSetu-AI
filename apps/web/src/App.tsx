@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from "react";
+import React, { Suspense, lazy, useMemo, useState } from "react";
 import { MotionConfig } from "motion/react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppShell, GlobalCursorGlow, ToastProvider, useToast, type PillTabItem } from "./components/ui";
+import { AppErrorBoundary } from "./components/common/AppErrorBoundary";
 import { HomeSectionRail } from "./components/layout/HomeSectionRail";
 import { FloatingSupportWidget } from "./components/support/FloatingSupportWidget";
 import { ShasthoSetuParticlePreloader } from "./components/common/ShasthoSetuParticlePreloader";
@@ -11,32 +12,55 @@ import { PreferencesProvider, usePreferences } from "./lib/preferences";
 import type { AppRole } from "./lib/roleNavigation";
 import { RequireRole } from "./components/auth/RequireRole";
 import { PublicHomePage } from "./pages/PublicHomePage";
-import { BloodConnectPage } from "./pages/BloodConnectPage";
-import { FindCarePage } from "./pages/FindCarePage";
-import { PublicDoctorsPage } from "./pages/PublicDoctorsPage";
-import { PublicConsultationsPage } from "./pages/PublicConsultationsPage";
-import { PublicServicesPage } from "./pages/PublicServicesPage";
-import { PublicResearchPage } from "./pages/PublicResearchPage";
-import { ResearchModelDetailPage } from "./pages/ResearchModelDetailPage";
-import { HealthJournalPage } from "./pages/HealthJournalPage";
-import { PublicAboutPage } from "./pages/PublicAboutPage";
 import { PublicCareMapPage } from "./pages/PublicCareMapPage";
 import { PcosFeaturePage } from "./pages/PcosFeaturePage";
-import { ViralRashFeaturePage } from "./pages/ViralRashFeaturePage";
 import { PrescriptionOcrFeaturePage } from "./pages/PrescriptionOcrFeaturePage";
-import { BanglaVoiceFeaturePage } from "./pages/BanglaVoiceFeaturePage";
 import { PediatricRashFeaturePage } from "./pages/PediatricRashFeaturePage";
-import { AiAssistantPage } from "./pages/AiAssistantPage";
-import { PrescriptionOcrStudioPage } from "./pages/PrescriptionOcrStudioPage";
 import { LoginPage } from "./pages/LoginPage";
-import { RegisterPage } from "./pages/RegisterPage";
-import { DoctorApplyPage } from "./pages/DoctorApplyPage";
-import { AccessDeniedPage } from "./pages/AccessDeniedPage";
-import { PatientPortalPage } from "./pages/PatientPortalPage";
-import { DoctorPortalPage } from "./pages/DoctorPortalPage";
-import { AdminPortalPage } from "./pages/AdminPortalPage";
-import { SupportPortalPage } from "./pages/SupportPortalPage";
 import { DevDesignSystemPage } from "./pages/DevDesignSystemPage";
+
+// Code-split heavy portals, research studio, 3D labs & secondary routes for fast initial load
+const BloodConnectPage = lazy(() => import("./pages/BloodConnectPage").then((m) => ({ default: m.BloodConnectPage })));
+const FindCarePage = lazy(() => import("./pages/FindCarePage").then((m) => ({ default: m.FindCarePage })));
+const PublicDoctorsPage = lazy(() => import("./pages/PublicDoctorsPage").then((m) => ({ default: m.PublicDoctorsPage })));
+const PublicConsultationsPage = lazy(() =>
+  import("./pages/PublicConsultationsPage").then((m) => ({ default: m.PublicConsultationsPage }))
+);
+const PublicServicesPage = lazy(() => import("./pages/PublicServicesPage").then((m) => ({ default: m.PublicServicesPage })));
+const PublicResearchPage = lazy(() => import("./pages/PublicResearchPage").then((m) => ({ default: m.PublicResearchPage })));
+const ResearchModelDetailPage = lazy(() =>
+  import("./pages/ResearchModelDetailPage").then((m) => ({ default: m.ResearchModelDetailPage }))
+);
+const HealthJournalPage = lazy(() => import("./pages/HealthJournalPage").then((m) => ({ default: m.HealthJournalPage })));
+const PublicAboutPage = lazy(() => import("./pages/PublicAboutPage").then((m) => ({ default: m.PublicAboutPage })));
+const ViralRashFeaturePage = lazy(() =>
+  import("./pages/ViralRashFeaturePage").then((m) => ({ default: m.ViralRashFeaturePage }))
+);
+const BanglaVoiceFeaturePage = lazy(() =>
+  import("./pages/BanglaVoiceFeaturePage").then((m) => ({ default: m.BanglaVoiceFeaturePage }))
+);
+const AiAssistantPage = lazy(() => import("./pages/AiAssistantPage").then((m) => ({ default: m.AiAssistantPage })));
+const PrescriptionOcrStudioPage = lazy(() =>
+  import("./pages/PrescriptionOcrStudioPage").then((m) => ({ default: m.PrescriptionOcrStudioPage }))
+);
+const RegisterPage = lazy(() => import("./pages/RegisterPage").then((m) => ({ default: m.RegisterPage })));
+const DoctorApplyPage = lazy(() => import("./pages/DoctorApplyPage").then((m) => ({ default: m.DoctorApplyPage })));
+const AccessDeniedPage = lazy(() => import("./pages/AccessDeniedPage").then((m) => ({ default: m.AccessDeniedPage })));
+const PatientPortalPage = lazy(() => import("./pages/PatientPortalPage").then((m) => ({ default: m.PatientPortalPage })));
+const DoctorPortalPage = lazy(() => import("./pages/DoctorPortalPage").then((m) => ({ default: m.DoctorPortalPage })));
+const AdminPortalPage = lazy(() => import("./pages/AdminPortalPage").then((m) => ({ default: m.AdminPortalPage })));
+const SupportPortalPage = lazy(() => import("./pages/SupportPortalPage").then((m) => ({ default: m.SupportPortalPage })));
+
+function RouteLoadingFallback() {
+  return (
+    <div className="min-h-screen bg-[#040a18] text-slate-200 flex items-center justify-center p-8">
+      <div className="flex items-center gap-3 px-5 py-3 rounded-2xl border border-cyan-500/30 bg-[#071229]">
+        <span className="w-4 h-4 rounded-full border-2 border-cyan-400 border-t-transparent animate-spin" />
+        <span className="text-xs font-mono tracking-wide text-cyan-200">Loading ShasthoSetu AI module...</span>
+      </div>
+    </div>
+  );
+}
 
 function DevGalleryShellWrapper() {
   const { t } = useI18n();
@@ -95,7 +119,9 @@ function AppRoutes() {
       <HomeSectionRail />
       <GlobalCursorGlow />
       <FloatingSupportWidget />
-      <Routes>
+      <AppErrorBoundary>
+        <Suspense fallback={<RouteLoadingFallback />}>
+          <Routes>
         {/* Public Routes (Home & /features/* untouched) */}
         <Route path="/" element={<PublicHomePage />} />
         <Route path="/blood-connect" element={<BloodConnectPage />} />
@@ -184,7 +210,9 @@ function AppRoutes() {
 
         {/* Fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+          </Routes>
+        </Suspense>
+      </AppErrorBoundary>
     </MotionConfig>
   );
 }

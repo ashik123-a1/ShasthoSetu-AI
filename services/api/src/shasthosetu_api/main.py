@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import os
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from .config import settings
@@ -29,10 +30,13 @@ from .seeds.seed_demo import seed_database
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    import os
     apply_schema()
     # Safe production-by-default guard: never seed demo accounts in production
-    if settings.env == "development" and (settings.seed_demo_enabled or os.getenv("SHASTHOSETU_SEED_DEMO", "false").lower() in ("true", "1", "yes")):
+    current_env = os.getenv("SHASTHOSETU_ENV", settings.env).lower()
+    if current_env == "development" and (
+        settings.seed_demo_enabled
+        or os.getenv("SHASTHOSETU_SEED_DEMO", "false").lower() in ("true", "1", "yes")
+    ):
         seed_database()
     try:
         from .services.rag_ingestion import seed_curated_corpus
@@ -53,6 +57,18 @@ def create_app() -> FastAPI:
         ),
         lifespan=lifespan,
     )
+
+    @app.middleware("http")
+    async def add_security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault(
+            "Permissions-Policy",
+            "geolocation=(self), microphone=(self), camera=(self)",
+        )
+        return response
 
     app.add_middleware(
         CORSMiddleware,

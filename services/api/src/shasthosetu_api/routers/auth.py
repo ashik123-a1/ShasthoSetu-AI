@@ -82,12 +82,15 @@ def _issue_session(conn, user: dict, request: Request, response: Response) -> di
     )
     conn.execute("UPDATE users SET last_login_at_utc = ?, updated_at_utc = ? WHERE id = ?", (now, now, user["id"]))
     is_prod = settings.env == "production" or os.getenv("SHASTHOSETU_ENV") == "production"
+    proto = (request.headers.get("x-forwarded-proto") or request.url.scheme or "").lower()
+    is_https = proto == "https"
+    cookie_secure = is_prod and (is_https or not settings.cpanel_mode)
     response.set_cookie(
         key=settings.session_cookie_name,
         value=raw_token,
         httponly=True,
         samesite="lax",
-        secure=is_prod,
+        secure=cookie_secure,
         path="/",
         max_age=settings.session_ttl_hours * 3600,
     )
@@ -96,7 +99,7 @@ def _issue_session(conn, user: dict, request: Request, response: Response) -> di
         value=csrf_token,
         httponly=False,
         samesite="lax",
-        secure=is_prod,
+        secure=cookie_secure,
         path="/",
         max_age=settings.session_ttl_hours * 3600,
     )
@@ -304,10 +307,11 @@ def login(payload: LoginRequest, request: Request, response: Response):
             raise HTTPException(status_code=401, detail="Invalid credentials.")
 
         current_env = os.getenv("SHASTHOSETU_ENV", settings.env).lower()
-        allow_demo = (
-            os.getenv("SHASTHOSETU_ALLOW_DEMO", "false" if current_env == "production" else "true").lower()
-            in ("true", "1", "yes")
-        ) and (settings.allow_demo_accounts if current_env != "production" else False)
+        allow_demo_env = os.getenv("SHASTHOSETU_ALLOW_DEMO")
+        if allow_demo_env is not None:
+            allow_demo = allow_demo_env.lower() in ("true", "1", "yes")
+        else:
+            allow_demo = settings.allow_demo_accounts if current_env != "production" else False
         if current_env == "production" and not allow_demo and user_row.get("is_synthetic"):
             conn.execute("BEGIN IMMEDIATE;")
             record_audit(

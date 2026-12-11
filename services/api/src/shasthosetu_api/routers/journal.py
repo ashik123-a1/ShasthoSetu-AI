@@ -3,8 +3,10 @@ from __future__ import annotations
 import json
 from typing import Optional
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query, Request
 
+from ..core.dependencies import require_role
+from ..core.security import enforce_rate_limit
 from ..db.sqlite import get_db_conn, row_to_dict, rows_to_dicts
 from ..services.journal_sync import sync_journal_feeds
 
@@ -70,5 +72,15 @@ def get_journal_feed(
 
 
 @router.post("/sync")
-def trigger_journal_sync():
+def trigger_journal_sync(
+    request: Request,
+    user: dict = Depends(require_role("ADMIN")),
+):
+    enforce_rate_limit(
+        "journal_sync",
+        max_requests=3,
+        window_seconds=300,
+        request=request,
+        identifier=user["id"],
+    )
     return sync_journal_feeds(force=True)

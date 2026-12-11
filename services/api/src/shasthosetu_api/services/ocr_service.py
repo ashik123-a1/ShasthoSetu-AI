@@ -9,7 +9,12 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-import pypdfium2 as pdfium
+
+try:
+    import pypdfium2 as pdfium
+except ImportError:
+    pdfium = None  # type: ignore
+
 from PIL import Image, ImageOps
 from pypdf import PdfReader
 
@@ -240,6 +245,8 @@ def run_bilingual_ocr_pipeline(file_bytes: bytes, filename: str) -> dict[str, An
             pass
 
         try:
+            if pdfium is None:
+                raise RuntimeError("pypdfium2 not installed")
             doc = pdfium.PdfDocument(file_bytes)
             for p_idx in range(min(len(doc), 5)):
                 page = doc[p_idx]

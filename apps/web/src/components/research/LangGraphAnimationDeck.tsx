@@ -13,7 +13,54 @@ import {
   Terminal,
   Activity,
 } from "lucide-react";
+import { apiPost } from "../../lib/apiClient";
 import { useI18n } from "../../lib/i18n";
+
+interface GraphRelationItem {
+  source_name: string;
+  source_name_bn?: string;
+  relation: string;
+  target_name: string;
+  target_name_bn?: string;
+  hop?: number;
+}
+
+interface RetrievedChunkItem {
+  chunk_id?: string;
+  title: string;
+  title_bn?: string;
+  publisher?: string;
+  score?: number;
+  text_summary?: string;
+}
+
+interface MatchedDoctorItem {
+  id?: string;
+  display_name: string;
+  specialty: string;
+  division?: string;
+  bmdc_reg?: string;
+}
+
+interface TraceStepItem {
+  node: string;
+  latency_ms?: number;
+}
+
+interface OrchestrationResult {
+  triage_level: string;
+  domain?: string;
+  is_emergency?: boolean;
+  is_injection?: boolean;
+  emergency_type?: string | null;
+  retrieval_mode?: string;
+  clinical_advice: string;
+  mcp_tools_invoked?: string[];
+  matched_doctors?: MatchedDoctorItem[];
+  retrieved_chunks?: RetrievedChunkItem[];
+  graph_relations?: GraphRelationItem[];
+  trace_steps?: TraceStepItem[];
+}
 
 interface NodeSpec {
   id: string;
@@ -95,6 +142,11 @@ const PRESET_QUERIES = [
     labelEn: "Irregular Cycles & Weight Gain (PCOS Guidelines)",
     query: "অনিয়মিত পিরিয়ড এবং ওজন বাড়ার সমস্যায় কী গাইডলাইন আছে?",
   },
+  {
+    labelBn: "শিশুর জ্বর ও লাল র‍্যাশ (হাম / পেডিয়াট্রিক)",
+    labelEn: "Pediatric Fever & Spreading Rash (Measles Triage)",
+    query: "আমার শিশুর জ্বর এবং শরীরে লাল র‍্যাশ বা হামের লক্ষণ দেখা দিয়েছে",
+  },
 ];
 
 export function LangGraphAnimationDeck() {
@@ -102,50 +154,39 @@ export function LangGraphAnimationDeck() {
   const [selectedQuery, setSelectedQuery] = useState(PRESET_QUERIES[0].query);
   const [activeNodeIndex, setActiveNodeIndex] = useState<number>(-1);
   const [running, setRunning] = useState<boolean>(false);
-  const [executionResult, setExecutionResult] = useState<any>(null);
+  const [executionResult, setExecutionResult] = useState<OrchestrationResult | null>(null);
+  const [runError, setRunError] = useState<string | null>(null);
   const [showJsonState, setShowJsonState] = useState<boolean>(false);
 
   const handleRunOrchestration = async () => {
     setRunning(true);
     setActiveNodeIndex(0);
     setExecutionResult(null);
+    setRunError(null);
 
-    // Simulate animated node transition while awaiting backend
+    // Animate node progression while live backend orchestrates StateGraph
     const interval = setInterval(() => {
       setActiveNodeIndex((prev) => {
         if (prev < GRAPH_NODES.length - 1) return prev + 1;
         clearInterval(interval);
         return prev;
       });
-    }, 450);
+    }, 350);
 
     try {
-      const res = await fetch("http://127.0.0.1:8000/v1/agents/orchestrate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: selectedQuery, language: locale === "bn" ? "bn" : "en" }),
-      });
-      const data = await res.json();
+      const data = await apiPost<{ ok: boolean; engine?: string; result: OrchestrationResult }>(
+        "/v1/agents/orchestrate",
+        { query: selectedQuery, language: locale === "bn" ? "bn" : "en" }
+      );
       setExecutionResult(data.result);
-    } catch {
-      // Offline fallback state
-      setExecutionResult({
-        triage_level: selectedQuery.includes("বুকে") ? "EMERGENCY_CODE_999" : "URGENT",
-        is_emergency: selectedQuery.includes("বুকে"),
-        clinical_advice:
-          locale === "bn"
-            ? "লক্ষণ পর্যালোচনায় ডেঙ্গুর প্রাথমিক লক্ষণ প্রতিভাত হচ্ছে। প্রচুর খাবার স্যালাইন ও তরল পান করুন এবং শুধুমাত্র প্যারাসিটামল গ্রহণ করুন।"
-            : "Clinical review indicates possible dengue fever. Maintain high hydration with ORS and use Paracetamol for fever relief.",
-        mcp_tools_invoked: ["guideline_mcp.search_clinical_guidelines", "directory_mcp.search_doctors"],
-        graph_relations: [{ source_name: "Retro-orbital Pain", relation: "INDICATES_POSSIBLE", target_name: "Dengue Fever" }],
-        trace_steps: [
-          { node: "IntentTriageNode", latency_ms: 22 },
-          { node: "EmergencyGateNode", latency_ms: 8 },
-          { node: "GraphRAGNode", latency_ms: 120 },
-          { node: "MCPToolExecutorNode", latency_ms: 45 },
-          { node: "CitationGuardNode", latency_ms: 18 },
-        ],
-      });
+    } catch (err) {
+      setRunError(
+        err instanceof Error
+          ? err.message
+          : locale === "bn"
+          ? "ল্যাংগ্রাফ অর্কেস্ট্রেশন API-তে সংযোগ করা যায়নি।"
+          : "Unable to reach /v1/agents/orchestrate backend."
+      );
     } finally {
       clearInterval(interval);
       setActiveNodeIndex(GRAPH_NODES.length - 1);
@@ -333,6 +374,13 @@ export function LangGraphAnimationDeck() {
         </div>
       </div>
 
+      {runError && (
+        <div className="p-4 rounded-2xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-200 flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0 text-rose-400" />
+          <span>{runError}</span>
+        </div>
+      )}
+
       {/* Live Execution Results & Telemetry Output */}
       {executionResult && (
         <div className="p-5 rounded-2xl bg-slate-950/80 border border-purple-500/30 space-y-4 animate-in fade-in duration-300">
@@ -341,27 +389,34 @@ export function LangGraphAnimationDeck() {
               <Sparkles className="w-4 h-4 text-purple-400" />
               <span>{locale === "bn" ? "ল্যাংগ্রাফ আউটপুট সামারি:" : "LangGraph Orchestration Output:"}</span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span
                 className={`text-[10px] font-mono px-2.5 py-0.5 rounded-full border ${
-                  executionResult.is_emergency
+                  executionResult.is_emergency || executionResult.is_injection
                     ? "bg-rose-950 border-rose-500 text-rose-300 font-bold animate-pulse"
                     : "bg-emerald-950 border-emerald-500 text-emerald-300"
                 }`}
               >
                 Triage: {executionResult.triage_level}
               </span>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">
-                5 Nodes Verified
-              </span>
+              {executionResult.emergency_type && (
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-rose-950/80 border border-rose-500/50 text-rose-200">
+                  {executionResult.emergency_type}
+                </span>
+              )}
+              {executionResult.domain && (
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-cyan-300">
+                  {executionResult.domain}
+                </span>
+              )}
             </div>
           </div>
 
-          <div className="p-3 rounded-xl bg-slate-900/60 border border-slate-800 text-xs text-slate-200 leading-relaxed">
+          <div className="p-3 rounded-xl bg-slate-900/60 border border-slate-800 text-xs text-slate-200 leading-relaxed whitespace-pre-line">
             {executionResult.clinical_advice}
           </div>
 
-          {/* Tools & KG Triples */}
+          {/* Tools, KG Triples, Citations & Matched Specialists */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div className="p-3 rounded-xl bg-slate-900/40 border border-slate-800/80 space-y-1.5">
               <span className="text-[10px] font-mono text-purple-400 uppercase tracking-wider block">
@@ -374,17 +429,32 @@ export function LangGraphAnimationDeck() {
                     <span>{tool}</span>
                   </div>
                 ))}
+                {(executionResult.matched_doctors || []).length > 0 && (
+                  <div className="pt-1.5 mt-1.5 border-t border-slate-800 space-y-1">
+                    <span className="text-[10px] font-mono text-cyan-300 uppercase block">Matched Verified Doctors:</span>
+                    {(executionResult.matched_doctors || []).map((doc, idx) => (
+                      <div key={doc.id || idx} className="text-[11px] text-slate-200">
+                        • {doc.display_name} <span className="text-slate-400">({doc.specialty} · {doc.division})</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 
             <div className="p-3 rounded-xl bg-slate-900/40 border border-slate-800/80 space-y-1.5">
               <span className="text-[10px] font-mono text-emerald-400 uppercase tracking-wider block">
-                Knowledge Graph Relations:
+                Knowledge Graph &amp; RAG Citations:
               </span>
               <div className="space-y-1">
-                {(executionResult.graph_relations || []).slice(0, 2).map((rel: any, i: number) => (
+                {(executionResult.graph_relations || []).slice(0, 3).map((rel, i) => (
                   <div key={i} className="text-[11px] font-mono text-slate-300 truncate">
                     {rel.source_name} → <span className="text-emerald-400">{rel.relation}</span> → {rel.target_name}
+                  </div>
+                ))}
+                {(executionResult.retrieved_chunks || []).slice(0, 2).map((ch, idx) => (
+                  <div key={ch.chunk_id || idx} className="text-[11px] text-sky-300 truncate pt-0.5">
+                    [{idx + 1}] {locale === "bn" ? ch.title_bn || ch.title : ch.title}
                   </div>
                 ))}
               </div>
@@ -394,9 +464,9 @@ export function LangGraphAnimationDeck() {
           {/* Trace Steps Latencies */}
           {executionResult.trace_steps && (
             <div className="pt-2 flex flex-wrap gap-2 text-[10px] font-mono text-slate-400">
-              {executionResult.trace_steps.map((st: any, i: number) => (
+              {executionResult.trace_steps.map((st, i) => (
                 <span key={i} className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800">
-                  {st.node}: <span className="text-cyan-300">{st.latency_ms || 15}ms</span>
+                  {st.node}: <span className="text-cyan-300">{st.latency_ms ?? 0}ms</span>
                 </span>
               ))}
             </div>

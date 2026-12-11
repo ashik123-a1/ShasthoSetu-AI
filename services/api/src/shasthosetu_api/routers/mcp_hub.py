@@ -7,15 +7,24 @@ import sys
 import time
 from typing import Any, Callable
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from ..config import PROJECT_ROOT
+from ..core.dependencies import get_optional_user, verify_csrf_token
+from ..core.security import enforce_rate_limit
 
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from services.mcp import care_record_mcp, directory_mcp, guideline_mcp
+try:
+    from services.mcp import care_record_mcp, directory_mcp, guideline_mcp
+    _MCP_MODULES_AVAILABLE = True
+except Exception:
+    care_record_mcp = None  # type: ignore
+    directory_mcp = None  # type: ignore
+    guideline_mcp = None  # type: ignore
+    _MCP_MODULES_AVAILABLE = False
 
 router = APIRouter(prefix="/v1/mcp", tags=["MCP Hub — Custom + Public Servers & Architecture"])
 
@@ -29,26 +38,51 @@ class McpInvokeRequest(BaseModel):
     arguments: dict[str, Any] = Field(default_factory=dict)
 
 
-_TOOL_DISPATCH: dict[str, dict[str, Callable[..., dict[str, Any]]]] = {
-    "guideline-mcp": {
-        "search_clinical_guidelines": guideline_mcp.search_clinical_guidelines,
-        "list_approved_rag_sources": guideline_mcp.list_approved_rag_sources,
-        "get_frozen_model_register": guideline_mcp.get_frozen_model_register,
-        "check_clinical_safety_guard": guideline_mcp.check_clinical_safety_guard,
-    },
-    "directory-mcp": {
-        "find_approved_doctors": directory_mcp.find_approved_doctors,
-        "get_department_counts": directory_mcp.get_department_counts,
-        "search_facilities_and_diagnostics": directory_mcp.search_facilities_and_diagnostics,
-        "find_blood_requests_safe": directory_mcp.find_blood_requests_safe,
-    },
-    "care-record-mcp": {
-        "get_patient_care_summary": care_record_mcp.get_patient_care_summary,
-        "list_pending_ocr_reviews": care_record_mcp.list_pending_ocr_reviews,
-        "check_medication_activation_gate": care_record_mcp.check_medication_activation_gate,
-        "list_immutable_audit_summary": care_record_mcp.list_immutable_audit_summary,
-    },
+_DEFAULT_SERVER_TOOLS: dict[str, list[str]] = {
+    "guideline-mcp": [
+        "search_clinical_guidelines",
+        "list_approved_rag_sources",
+        "get_frozen_model_register",
+        "check_clinical_safety_guard",
+    ],
+    "directory-mcp": [
+        "find_approved_doctors",
+        "get_department_counts",
+        "search_facilities_and_diagnostics",
+        "find_blood_requests_safe",
+    ],
+    "care-record-mcp": [
+        "get_patient_care_summary",
+        "list_pending_ocr_reviews",
+        "check_medication_activation_gate",
+        "list_immutable_audit_summary",
+    ],
 }
+
+_TOOL_DISPATCH: dict[str, dict[str, Callable[..., dict[str, Any]]]] = (
+    {
+        "guideline-mcp": {
+            "search_clinical_guidelines": guideline_mcp.search_clinical_guidelines,
+            "list_approved_rag_sources": guideline_mcp.list_approved_rag_sources,
+            "get_frozen_model_register": guideline_mcp.get_frozen_model_register,
+            "check_clinical_safety_guard": guideline_mcp.check_clinical_safety_guard,
+        },
+        "directory-mcp": {
+            "find_approved_doctors": directory_mcp.find_approved_doctors,
+            "get_department_counts": directory_mcp.get_department_counts,
+            "search_facilities_and_diagnostics": directory_mcp.search_facilities_and_diagnostics,
+            "find_blood_requests_safe": directory_mcp.find_blood_requests_safe,
+        },
+        "care-record-mcp": {
+            "get_patient_care_summary": care_record_mcp.get_patient_care_summary,
+            "list_pending_ocr_reviews": care_record_mcp.list_pending_ocr_reviews,
+            "check_medication_activation_gate": care_record_mcp.check_medication_activation_gate,
+            "list_immutable_audit_summary": care_record_mcp.list_immutable_audit_summary,
+        },
+    }
+    if _MCP_MODULES_AVAILABLE
+    else {}
+)
 
 
 def _read_json_if_exists(path) -> dict[str, Any] | None:
@@ -74,7 +108,7 @@ def get_mcp_catalog() -> dict[str, Any]:
             "entrypoint": "services/mcp/guideline_mcp.py",
             "transports": ["stdio", "sse (8101)", "streamable-http (8111)"],
             "security_tier": "READ_ONLY_PUBLIC_CLINICIAN",
-            "tools": list(_TOOL_DISPATCH["guideline-mcp"].keys()),
+            "tools": list(_TOOL_DISPATCH["guideline-mcp"].keys()) if _MCP_MODULES_AVAILABLE else _DEFAULT_SERVER_TOOLS["guideline-mcp"],
             "resources": ["guideline://rag/status", "guideline://audit/final-lock"],
             "description": "Multilingual Bangla/English/Banglish clinical guideline retrieval, 16-checkpoint SHA-256 audit register & 999 safety guard.",
         },
@@ -84,7 +118,7 @@ def get_mcp_catalog() -> dict[str, Any]:
             "entrypoint": "services/mcp/directory_mcp.py",
             "transports": ["stdio", "sse (8102)", "streamable-http (8112)"],
             "security_tier": "READ_ONLY_PHONE_MASKED",
-            "tools": list(_TOOL_DISPATCH["directory-mcp"].keys()),
+            "tools": list(_TOOL_DISPATCH["directory-mcp"].keys()) if _MCP_MODULES_AVAILABLE else _DEFAULT_SERVER_TOOLS["directory-mcp"],
             "resources": ["directory://overview"],
             "description": "43 approved clinicians across 8 departments, 12 diagnostic tests, 12 Bangladesh facilities & HIDDEN_UNTIL_CONSENT Blood Connect.",
         },
@@ -94,7 +128,7 @@ def get_mcp_catalog() -> dict[str, Any]:
             "entrypoint": "services/mcp/care_record_mcp.py",
             "transports": ["stdio", "sse (8103)", "streamable-http (8113)"],
             "security_tier": "RBAC_ZERO_PHI_ENFORCED",
-            "tools": list(_TOOL_DISPATCH["care-record-mcp"].keys()),
+            "tools": list(_TOOL_DISPATCH["care-record-mcp"].keys()) if _MCP_MODULES_AVAILABLE else _DEFAULT_SERVER_TOOLS["care-record-mcp"],
             "resources": ["care://policy/acl-matrix"],
             "description": "Role-scoped synthetic PHR counts (blocks SUPPORT with ERR_ZERO_PHI_FORBIDDEN), mandatory HTTP 422 OCR gate & ADMIN-only audit summary.",
         },
@@ -204,9 +238,33 @@ def get_mcp_catalog() -> dict[str, Any]:
     }
 
 
+_CARE_PUBLIC_META_TOOLS = {"check_medication_activation_gate"}
+
+
 @router.post("/invoke")
-def invoke_mcp_tool(payload: McpInvokeRequest) -> dict[str, Any]:
-    """Execute one allowlisted read-only ShasthoSetu MCP tool directly via the shared services.mcp handlers."""
+def invoke_mcp_tool(
+    payload: McpInvokeRequest,
+    request: Request,
+    user: dict[str, Any] | None = Depends(get_optional_user),
+) -> dict[str, Any]:
+    """Execute one allowlisted read-only ShasthoSetu MCP tool directly via the shared services.mcp handlers.
+
+    Public/masked directory & guideline tools are callable anonymously (rate-limited per IP).
+    All care-record-mcp PHI/audit tools require authentication, CSRF verification, and server-verified
+    role/user identity (caller-supplied requester_role is always overwritten from the authenticated session).
+    """
+    enforce_rate_limit(
+        "mcp_invoke",
+        max_requests=40,
+        window_seconds=60,
+        request=request,
+        identifier=user["id"] if user else None,
+    )
+    if not _MCP_MODULES_AVAILABLE:
+        raise HTTPException(
+            status_code=503,
+            detail="Live MCP tool execution is disabled in lightweight mode.",
+        )
     server_tools = _TOOL_DISPATCH.get(payload.server_id)
     if not server_tools:
         raise HTTPException(status_code=404, detail=f"Unknown custom MCP server '{payload.server_id}'.")
@@ -218,9 +276,24 @@ def invoke_mcp_tool(payload: McpInvokeRequest) -> dict[str, Any]:
             detail=f"Unknown tool '{payload.tool_name}' on server '{payload.server_id}'. Available: {list(server_tools.keys())}",
         )
 
+    args = dict(payload.arguments or {})
+    if payload.server_id == "care-record-mcp" and payload.tool_name not in _CARE_PUBLIC_META_TOOLS:
+        if not user:
+            raise HTTPException(
+                status_code=401,
+                detail="ERR_AUTH_REQUIRED: Sign in to invoke care-record-mcp tools. Caller-supplied requester_role cannot bypass server RBAC.",
+            )
+        verify_csrf_token(request, user)
+        # Never trust caller-supplied role or user ID
+        args["requester_role"] = user["primary_role"]
+        if payload.tool_name == "get_patient_care_summary":
+            args["requester_user_id"] = user["id"]
+    elif user:
+        verify_csrf_token(request, user)
+
     t0 = time.perf_counter()
     try:
-        result = handler(**(payload.arguments or {}))
+        result = handler(**args)
     except TypeError as exc:
         raise HTTPException(status_code=422, detail=f"Invalid tool arguments: {exc}") from exc
 

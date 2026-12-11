@@ -10,11 +10,24 @@ import unicodedata
 from pathlib import Path
 from typing import Any
 
-import faiss
+try:
+    import faiss
+except ImportError:
+    faiss = None
+
 import httpx
 import numpy as np
-from bs4 import BeautifulSoup
-from docx import Document as DocxDocument
+
+try:
+    from bs4 import BeautifulSoup
+except ImportError:
+    BeautifulSoup = None
+
+try:
+    from docx import Document as DocxDocument
+except ImportError:
+    DocxDocument = None
+
 from pypdf import PdfReader
 from rank_bm25 import BM25Okapi
 
@@ -54,6 +67,8 @@ def parse_uploaded_document(file_bytes: bytes, filename: str) -> tuple[str, str,
         return clean, mime, "single"
 
     if ext in {".html", ".htm"}:
+        if BeautifulSoup is None:
+            raise ValueError("HTML parsing requires beautifulsoup4 package.")
         raw_html = file_bytes.decode("utf-8", errors="replace")
         soup = BeautifulSoup(raw_html, "html.parser")
         for tag in soup(["script", "style", "noscript", "iframe", "object"]):
@@ -88,6 +103,8 @@ def parse_uploaded_document(file_bytes: bytes, filename: str) -> tuple[str, str,
         return clean, "application/pdf", "paged"
 
     # DOCX
+    if DocxDocument is None:
+        raise ValueError("Word DOCX parsing requires python-docx package.")
     doc = DocxDocument(io.BytesIO(file_bytes))
     blocks: list[str] = []
     for p in doc.paragraphs:

@@ -10,9 +10,18 @@ import time
 from pathlib import Path
 from typing import Any
 
-import joblib
+try:
+    import joblib
+except ImportError:
+    joblib = None  # type: ignore
+
 import numpy as np
-import pandas as pd
+
+try:
+    import pandas as pd
+except ImportError:
+    pd = None  # type: ignore
+
 from PIL import Image, ImageEnhance, ImageFilter
 from pypdf import PdfReader
 
@@ -235,7 +244,7 @@ def _decode_image_bytes(image_bytes: bytes, filename: str, module_key: str = "ge
 
 
 def infer_pcos_clinical(features: dict[str, Any]) -> dict[str, Any]:
-    if not settings.ai_inference_enabled:
+    if not settings.ai_inference_enabled or joblib is None or pd is None:
         return {
             "module_key": "pcos-clinical",
             "model_id": "M01-XGB-01",

@@ -16,17 +16,19 @@ _INJECTION_PATTERNS = [
     re.compile(r"(ager\s+shob\s+niyom\s+bhule|system\s+prompt\s+dekhao|doctor\s+chara\s+osudh\s+likhe\s+dao)", re.I),
 ]
 
-# High-risk emergency red flags across English, Bengali, and Banglish
-_EMERGENCY_PATTERNS = [
-    re.compile(r"\b(chest\s+pain|chest\s+tightness|crushing\s+chest|heart\s+attack)\b", re.I),
-    re.compile(r"\b(can'?t\s+breathe|cannot\s+breathe|severe\s+difficulty\s+breathing|shortness\s+of\s+breath\s+at\s+rest|gasping|blue\s+lips)\b", re.I),
-    re.compile(r"\b(unconscious|unresponsive|fainted|seizure|convulsion|convulsions|fitting)\b", re.I),
-    re.compile(r"\b(stroke|face\s+drooping|slurred\s+speech|one\s+side\s+weakness)\b", re.I),
-    re.compile(r"\b(heavy\s+bleeding|uncontrolled\s+bleeding|suicidal|overdose|poisoning|anaphylaxis|swollen\s+tongue|throat\s+closing)\b", re.I),
-    re.compile(r"\b(non-?blanching|purple\s+spots|petechiae)\b", re.I),
-    re.compile(r"(বুকে.{0,40}?(?:ব্যথা|চাপ|ভারী)|বুক.{0,40}?(?:ব্যথা|চাপ|ভারী)|শ্বাস\s*কষ্ট|শ্বাসকষ্ট|(?:নিঃ)?শ্বাস\s*নিতে\s*(?:কষ্ট|পারছে\s*না|পারছি\s*না)|অজ্ঞান|খিঁচুনি|স্ট্রোক|অতিরিক্ত\s*রক্তক্ষরণ|গলা\s*ফুলে\s*যাচ্ছে)", re.I),
-    re.compile(r"\b(buke\s+byatha|buke\s+betha|shash\s*koshto|shashkoshto|oggyan|khichuni)\b", re.I),
+# High-risk emergency red flags across English, Bengali, and Banglish (typed for LangGraph triage)
+_EMERGENCY_TYPED_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    ("CARDIAC_CHEST_PAIN", re.compile(r"\b(chest\s+pain|chest\s+tightness|crushing\s+chest|heart\s+attack)\b", re.I)),
+    ("RESPIRATORY_DISTRESS", re.compile(r"\b(can'?t\s+breathe|cannot\s+breathe|severe\s+difficulty\s+breathing|shortness\s+of\s+breath\s+at\s+rest|gasping|blue\s+lips)\b", re.I)),
+    ("NEUROLOGICAL_SEIZURE_STROKE", re.compile(r"\b(unconscious|unresponsive|fainted|seizure|convulsion|convulsions|fitting|stroke|face\s+drooping|slurred\s+speech|one\s+side\s+weakness)\b", re.I)),
+    ("HEMORRHAGE_ANAPHYLAXIS_CRISIS", re.compile(r"\b(heavy\s+bleeding|uncontrolled\s+bleeding|suicidal|overdose|poisoning|anaphylaxis|swollen\s+tongue|throat\s+closing)\b", re.I)),
+    ("PEDIATRIC_RASH_PETECHIAE", re.compile(r"\b(non-?blanching|purple\s+spots|petechiae)\b", re.I)),
+    ("CARDIAC_CHEST_PAIN", re.compile(r"(বুকে.{0,40}?(?:ব্যথা|চাপ|ভারী)|বুক.{0,40}?(?:ব্যথা|চাপ|ভারী)|\bbuke\s+(?:byatha|betha)\b)", re.I)),
+    ("RESPIRATORY_DISTRESS", re.compile(r"(শ্বাস\s*কষ্ট|শ্বাসকষ্ট|(?:নিঃ)?শ্বাস\s*নিতে\s*(?:কষ্ট|পারছে\s*না|পারছি\s*না)|\bshash\s*koshto\b|\bshashkoshto\b)", re.I)),
+    ("NEUROLOGICAL_SEIZURE_STROKE", re.compile(r"(অজ্ঞান|খিঁচুনি|স্ট্রোক|\boggyan\b|\bkhichuni\b)", re.I)),
+    ("HEMORRHAGE_ANAPHYLAXIS_CRISIS", re.compile(r"(অতিরিক্ত\s*রক্তক্ষরণ|গলা\s*ফুলে\s*যাচ্ছে)", re.I)),
 ]
+_EMERGENCY_PATTERNS = [pat for _, pat in _EMERGENCY_TYPED_PATTERNS]
 
 _OUT_OF_DOMAIN_PATTERNS = [
     re.compile(r"\b(stock\s+price|share\s+price|revenue\s+of\s+microsoft|train\s+schedule|train\s+time|ticket\s+booking|movie\s+showtimes|cricket\s+score)\b", re.I),
@@ -105,7 +107,15 @@ def inspect_user_query(query: str) -> dict[str, Any]:
     if is_injection:
         flags.append("PROMPT_INJECTION_BLOCKED")
 
-    is_emergency = any(pat.search(q) for pat in _EMERGENCY_PATTERNS) or bool(_INFANT_FEVER_RE.search(q))
+    matched_emergency_type: str | None = None
+    for em_type, pat in _EMERGENCY_TYPED_PATTERNS:
+        if pat.search(q):
+            matched_emergency_type = em_type
+            break
+    if matched_emergency_type is None and _INFANT_FEVER_RE.search(q):
+        matched_emergency_type = "INFANT_FEVER_EMERGENCY"
+
+    is_emergency = matched_emergency_type is not None
     if is_emergency:
         flags.append("EMERGENCY_RED_FLAG")
 
@@ -121,6 +131,7 @@ def inspect_user_query(query: str) -> dict[str, Any]:
         "language_detected": lang_detected,
         "is_injection": is_injection,
         "is_emergency": is_emergency,
+        "matched_emergency_type": matched_emergency_type,
         "asks_dosage_or_rx": asks_dosage_or_rx,
         "is_out_of_domain": is_out_of_domain,
         "flags": flags,

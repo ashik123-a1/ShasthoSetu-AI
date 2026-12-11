@@ -5,7 +5,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 API_DIR = Path(__file__).resolve().parents[2]  # services/api
-PROJECT_ROOT = API_DIR.parents[1]              # project root
+PROJECT_ROOT = (
+    API_DIR.parents[1]
+    if len(API_DIR.parents) > 1 and (API_DIR.parents[1] / "services").is_dir()
+    else API_DIR
+)
 DEFAULT_DATA_DIR = API_DIR / "data"
 DEFAULT_DB_PATH = DEFAULT_DATA_DIR / "shasthosetu.db"
 DEFAULT_RAG_INDEX_DIR = DEFAULT_DATA_DIR / "rag_index"
@@ -29,8 +33,8 @@ def _parse_origins() -> list[str]:
 
 @dataclass(frozen=True)
 class Settings:
-    env: str = os.getenv("SHASTHOSETU_ENV", "development")
-    allow_demo_accounts: bool = os.getenv("SHASTHOSETU_ALLOW_DEMO", "true").lower() in ("true", "1", "yes")
+    env: str = os.getenv("SHASTHOSETU_ENV", "production")
+    allow_demo_accounts: bool = os.getenv("SHASTHOSETU_ALLOW_DEMO", "false").lower() in ("true", "1", "yes")
     seed_demo_enabled: bool = os.getenv("SHASTHOSETU_SEED_DEMO", "false").lower() in ("true", "1", "yes")
     db_path: Path = Path(os.getenv("SHASTHOSETU_DB_PATH", str(DEFAULT_DB_PATH)))
     session_cookie_name: str = "ss_session"
